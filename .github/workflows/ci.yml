@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    env:
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,hardware]"
+      - name: Lint
+        run: ruff check src tests scripts
+      - name: Tests
+        run: pytest -q
+      - name: Smoke pipeline
+        run: |
+          lstar systems configs/smoke.yaml
+          lstar run configs/smoke.yaml --all --workers 2
+          lstar analyze configs/smoke.yaml
+          lstar figures configs/smoke.yaml
+      - uses: actions/upload-artifact@v4
+        if: matrix.python-version == '3.11'
+        with:
+          name: smoke-results
+          path: results/smoke

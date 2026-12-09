@@ -1,0 +1,22 @@
+# 24 qubits (H12): encoding, rank law and leakage only (no PITE); ~16 GB memory per task.
+name: large
+out: results/large
+seed: 0
+molecules:
+  - kind: hchain
+    n_atoms: 12
+    bonds: [1.0, 2.0]
+    orderings: [canonical, fiedler]
+    chi_ref: [N]
+    layers_per_qubit: 4
+    pite: false
+    pite_layers: {every_upto: 8, stride: 8}
+  - kind: hchain
+    n_atoms: 12
+    orbitals: lowdin
+    bonds: [1.0, 2.0]
+    orderings: [canonical]
+    chi_ref: [N]
+    layers_per_qubit: 4
+    pite: false
+    pite_layers: {every_upto: 8, stride: 8}

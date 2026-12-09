@@ -1,0 +1,11 @@
+# Hardware experiment: H4 / STO-3G (8 qubits), canonical interleaved order, chi = N reference.
+name: hardware
+out: results/hardware
+seed: 0
+molecules:
+  - kind: hchain
+    n_atoms: 4
+    bonds: [1.5]
+    orderings: [canonical]
+    chi_ref: [N]
+    layers_per_qubit: 6

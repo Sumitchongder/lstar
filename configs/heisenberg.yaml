@@ -1,0 +1,10 @@
+# Kill test: reproduce the logistic Schmidt-rank law and L* = O(N) of Watanabe et al. (arXiv:2605.30141)
+name: heisenberg
+out: results/heisenberg
+heisenberg:
+  n: [8, 10, 12, 14, 16]
+  hz: [0.0, 0.01, 0.5, 1.0]
+  chi_ref: [N]            # the paper uses chi = N
+  layers_per_site: 8
+  pite: true
+  pite_layers: {every_upto: 16, stride: 8}   # PITE is secondary in the reproduction

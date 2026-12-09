@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "lstar: testing the logistic Schmidt-rank rule of MPD encodings for molecules"
+version: 0.1.0
+date-released: 2026-12-09
+license: Apache-2.0
+repository-code: "https://github.com/Sumitchongder/lstar"
+authors:
+  - family-names: Chongder
+    given-names: Sumit Tapas
+    affiliation: "Indian Institute of Technology Jodhpur"
+keywords:
+  - matrix product states
+  - state preparation
+  - probabilistic imaginary-time evolution
+  - quantum chemistry

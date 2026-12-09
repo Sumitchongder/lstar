@@ -1,0 +1,30 @@
+# Minutes on a laptop / CI: exercises every code path at tiny sizes.
+name: smoke
+out: results/smoke
+seed: 0
+heisenberg:
+  n: [6, 8]
+  hz: [0.0, 0.5]
+  chi_ref: [N]
+  layers_per_site: 4
+  pite: true
+molecules:
+  - kind: hchain
+    n_atoms: 4
+    bonds: [1.0, 2.0]
+    orderings: [canonical, fiedler, ga, canonical-blocked]
+    chi_ref: [N, exact]
+    layers_per_qubit: 3
+  - kind: lih
+    bonds: [1.6]
+    orderings: [canonical]
+    chi_ref: [N]
+    layers_per_qubit: 2
+    pite_layers: {every_upto: 4, stride: 4}
+  - kind: hchain
+    n_atoms: 4
+    orbitals: lowdin
+    bonds: [1.5]
+    orderings: [canonical, fiedler]
+    chi_ref: [N]
+    layers_per_qubit: 2
