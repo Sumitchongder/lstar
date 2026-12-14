@@ -13,8 +13,9 @@ This repository tests that rule on molecular Hamiltonians (H4–H12 chains, LiH,
 across bond lengths, orbital bases and orbital orderings, and measures two things that matter only for
 fermions: the particle-number/S_z leakage of the encoder, and the modelled cost of PITE from the encoded state.
 
-**Status (9 Dec 2026):** code, tests, Heisenberg reproduction (kill test passed, qualitatively — see below),
-research plan fixed. Molecular production runs: to be run on HPC. No molecular results are claimed yet.
+**Status (14 Dec 2026):** main molecular study (618 tasks) and 24-qubit runs finished; pre-specified outcomes
+recorded in `docs/research_plan.md` §9 (H1–H3 not supported, H4 significant but negligible). Post-hoc
+reference and round-off checks (§10) in progress. Paper in preparation.
 
 ## What is implemented
 

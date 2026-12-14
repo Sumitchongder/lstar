@@ -93,7 +93,7 @@ def fig_heisenberg(runs, figdir: Path, plt) -> list[Path]:
 
 
 def fig_molecules(runs, figdir: Path, plt) -> list[Path]:
-    ms = [r for r in runs if r.get("kind") == "molecule" and r["chi_ref"] == r["n"]]
+    ms = [r for r in runs if r.get("kind") == "molecule" and r["chi_ref"] == r["n"] and r.get("reference", "ttsvd") == "ttsvd"]
     if not ms:
         return []
     out = []

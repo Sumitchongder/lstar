@@ -31,7 +31,7 @@ import numpy as np
 # ---------------------------------------------------------------------------
 # MPS from a state vector
 # ---------------------------------------------------------------------------
-def tt_svd(psi: np.ndarray, n: int, chi: int | None = None, cutoff: float = 0.0) -> list[np.ndarray]:
+def tt_svd(psi: np.ndarray, n: int, chi: int | None = None, cutoff: float = 0.0, gaps: list | None = None) -> list[np.ndarray]:
     """Left-canonical MPS of ``psi`` by successive SVDs, keeping at most ``chi`` singular values per bond.
 
     With ``chi=None`` the decomposition is exact (up to ``cutoff``). The returned MPS is normalised. Truncating
@@ -48,6 +48,10 @@ def tt_svd(psi: np.ndarray, n: int, chi: int | None = None, cutoff: float = 0.0)
         if chi is not None:
             keep = min(keep, chi)
         keep = max(keep, 1)
+        if gaps is not None and keep < len(s) and s[keep - 1] > 0:
+            # relative gap between the last kept and the first discarded singular value: ~0 means the
+            # truncation is not unique (degenerate Schmidt values) and the result depends on round-off
+            gaps.append(float((s[keep - 1] - s[keep]) / s[keep - 1]))
         u, s, vh = u[:, :keep], s[:keep], vh[:keep]
         tensors.append(u.reshape(cl, 2, keep))
         rest = (s[:, None] * vh)
@@ -110,6 +114,7 @@ class MPDLayer:
     n: int
     gate1: np.ndarray  # (2, 2)
     gates2: list[np.ndarray]  # n-1 matrices (4, 4)
+    trunc_gap: float = float("nan")  # min over bonds of the relative gap at the chi = 2 truncation
 
     @property
     def two_qubit_gates(self) -> int:
@@ -118,7 +123,8 @@ class MPDLayer:
 
 def mpd_layer(psi: np.ndarray, n: int) -> tuple[MPDLayer, float]:
     """MPD preparation layer from the bond-2 truncation of ``psi``; returns (layer, fidelity of the truncation)."""
-    A = tt_svd(psi, n, chi=2)
+    gaps: list[float] = []
+    A = tt_svd(psi, n, chi=2, gaps=gaps)
     trunc = mps_to_vector(A)
     fid = float(abs(np.vdot(trunc, psi / np.linalg.norm(psi))) ** 2)
     dtype = np.result_type(*[a.dtype for a in A])
@@ -143,7 +149,7 @@ def mpd_layer(psi: np.ndarray, n: int) -> tuple[MPDLayer, float]:
     # first tensor A[0]: (1, 2, r): isometry r (qubit 0 holds bond after G_{0,1}) -> phys on qubit 0
     t0 = _pad_tensor(A[0])[0]  # (s, r)
     gate1 = _complete_unitary(_orthonormal_completion(t0).astype(dtype))
-    return MPDLayer(n=n, gate1=gate1, gates2=gates2), fid
+    return MPDLayer(n=n, gate1=gate1, gates2=gates2, trunc_gap=min(gaps) if gaps else float("nan")), fid
 
 
 def _orthonormal_completion(cols: np.ndarray) -> np.ndarray:

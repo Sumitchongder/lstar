@@ -106,3 +106,16 @@ lstar run configs/smoke.yaml --all --workers 2
 lstar analyze configs/smoke.yaml
 lstar figures configs/smoke.yaml
 ```
+
+## 6. Post-hoc checks and paper statistics (December 2026)
+
+```bash
+cd /scratch/data/$USER/lstar
+git pull
+a=$(sbatch --parsable hpc/08_posthoc_array.sbatch)      # 158 DMRG-reference tasks, 6 x 16 CPUs
+h=$(sbatch --parsable hpc/09_heisenberg_posthoc.sbatch) # Heisenberg checks, 16 CPUs, test partition
+sbatch --dependency=afterok:${a}:${h} hpc/10_paper.sbatch
+```
+
+The last job writes `results/paper_bundle.tgz` (tables, statistics, figures). Copy it to the laptop with
+`scp <user>@<host>:/scratch/data/<user>/lstar/results/paper_bundle.tgz E:\Projects\lstar\results\`.

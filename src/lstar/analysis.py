@@ -100,6 +100,8 @@ def molecule_tables(runs: list[dict], conv=PRIMARY) -> list[dict]:
         f = r["fits"][lab]
         ind = r["indicators"]
         row = {"task": r["task"], "system": r["system"], "kind": r["config"]["kind"], "bond": r["config"]["bond"], "n": r["n"],
+               "basis": r["config"].get("orbitals", "canonical"), "reference": r.get("reference", "ttsvd"),
+               "ref_energy_error": r.get("ref_energy_error"), "dmrg_m": r.get("dmrg_m"),
                "ordering": r["ordering"], "chi_ref": r["chi_ref"], "ref_fid": r["ref_fid"], "l_star": f.get("l_star"), "r2": f.get("r2"),
                "r0": f.get("r0"), "gamma": f.get("gamma"), "saturates": f.get("saturates"), "valid": valid(f),
                **{f"ind_{k}": v for k, v in ind.items()}}
@@ -143,7 +145,8 @@ def molecule_tables(runs: list[dict], conv=PRIMARY) -> list[dict]:
 def hypotheses(mrows: list[dict]) -> dict:
     out: dict = {}
     # pre-specified: n >= 10 qubits (at 8 qubits chi = N gives r0 = 1/2 and a degenerate L*), chi = N, interleaved
-    base = [r for r in mrows if r["n"] >= 10 and r["chi_ref"] == r["n"] and not r["ordering"].endswith("-blocked")]
+    base = [r for r in mrows if r["n"] >= 10 and r["chi_ref"] == r["n"] and not r["ordering"].endswith("-blocked")
+            and r.get("reference", "ttsvd") == "ttsvd"]
     # H1: logistic law holds
     if base:
         frac = float(np.mean([r["valid"] for r in base]))
@@ -220,6 +223,13 @@ def analyze(st) -> dict:
             mrows_all[label(conv)] = m
     if mrows_all:
         res["hypotheses"] = hypotheses(mrows_all[label(PRIMARY)])
+        dm = [r for r in mrows_all[label(PRIMARY)] if r.get("reference") == "dmrg"]
+        if dm:  # post-hoc check: the same tests on DMRG references (docs/deviations.md), per bond dimension
+            res["dmrg_reference_check"] = {}
+            for tag, sel in (("M=N/2", lambda r: 2 * r["dmrg_m"] == r["n"]), ("M=N", lambda r: r["dmrg_m"] == r["n"])):
+                rows = [dict(r, reference="ttsvd") for r in dm if r.get("dmrg_m") and sel(r)]
+                if rows:
+                    res["dmrg_reference_check"][tag] = hypotheses(rows)
         res["sensitivity"] = {lab: hypotheses(m) for lab, m in mrows_all.items()}
     (out / "summary.json").write_text(json.dumps(res, indent=1, default=float))
     return res

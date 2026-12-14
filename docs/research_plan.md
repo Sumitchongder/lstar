@@ -132,3 +132,26 @@ qubits; hardware PITE; gate counts beyond the stated models.
 HPC runs (December 2026), analysis and robustness checks, paper draft after the results. arXiv submission not
 before January 2027 (two-per-month limit used in December). Target journal after arXiv: J. Chem. Theory
 Comput., Phys. Rev. A or Phys. Rev. Research.
+
+## 9. Outcome of the pre-specified tests (recorded 14 Dec 2026, primary convention, ≥ 10 qubits)
+
+| | Rule | Result | Verdict |
+|---|---|---|---|
+| H1 | ≥ 80 % valid fits | 79.1 % (121/153); H chains 99 %, LiH 27 %, N2 CAS(6,6) 28 %, N2 CAS(10,8) 61 % | not supported |
+| H2 | ΔR²_adj ≥ 0.10 beyond N | N alone 0.73; best indicator +0.05 | not supported |
+| H3 | ≥ 70 % within one layer of l_opt | 7.8 %; median cost at L* = 1.72 × minimum; l_opt at the deepest evaluated layer in 44 % of tasks | not supported |
+| H4 | Wilcoxon p < 0.01 | Fiedler p = 0.0009 (median −0.08 layers); GA p = 0.024 | Fiedler: significant but negligible effect; GA: not supported |
+| H12 (24 qubits) | descriptive | 6/6 valid fits | — |
+
+Robustness (valid fits, n ≤ 16): median L* spread under 1e-8 perturbations 0.50 layers; 16 % of tasks spread
+> 1 layer (max 1.9). Starting PITE from the encoder at round(L*) instead of HF lowers the modelled expected cost by
+a median factor 1.44 (HF cheaper in 24 % of tasks); at the cost-optimal depth by 2.4. Reference choice matters:
+valid fraction 79 % (χ = N), 82 % (χ = 2N), 27 % (exact state).
+
+## 10. Post-hoc analyses (decided after the results; reported as such)
+
+1. DMRG references (M = N/2 and M = N) for molecules (`configs/posthoc.yaml`).
+2. Heisenberg: DMRG vs TT-SVD references and round-off sensitivity of L* (`scripts/heisenberg_posthoc.py`).
+3. Uncertainty and effect sizes, validity vs entanglement, near-optimal-depth analysis (`scripts/paper_stats.py`).
+
+These can qualify or explain the pre-specified results but cannot replace them.

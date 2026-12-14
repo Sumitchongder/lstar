@@ -35,3 +35,26 @@ def neel_state(n: int) -> np.ndarray:
     v = np.zeros(2**n)
     v[int("".join("01"[k % 2] for k in range(n)), 2)] = 1.0
     return v
+
+
+def heisenberg_as_fermions(n: int, hz: float, J: float = 1.0) -> tuple[np.ndarray, np.ndarray, float]:
+    """(h1, eri, ecore) of spinless fermions equivalent to ``heisenberg_staggered`` (n_i = 1 for spin down).
+
+    S^+_i S^-_{i+1} + h.c. -> hopping J/2 (nearest neighbours: no Jordan-Wigner string), S^z_i = 1/2 - n_i.
+    Used with n/2 alpha electrons and no beta electrons, so that a spatial-orbital DMRG (block2) gives a qubit
+    MPS of the same bond dimension. Checked against the spin Hamiltonian in tests/test_dmrg.py.
+    """
+    h1 = np.zeros((n, n))
+    eri = np.zeros((n, n, n, n))
+    ecore = 0.0
+    sign = np.array([(-1) ** (k + 1) for k in range(n)], dtype=float)
+    for i in range(n - 1):
+        h1[i, i + 1] = h1[i + 1, i] = J / 2
+        h1[i, i] -= J / 2
+        h1[i + 1, i + 1] -= J / 2
+        eri[i, i, i + 1, i + 1] = eri[i + 1, i + 1, i, i] = J
+        ecore += J / 4
+    for k in range(n):
+        h1[k, k] -= hz * sign[k]
+        ecore += hz * sign[k] / 2
+    return h1, eri, ecore

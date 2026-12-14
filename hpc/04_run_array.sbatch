@@ -7,6 +7,7 @@
 #SBATCH --mem=48gb
 #SBATCH --time=2-00:00:00
 #SBATCH --array=0-7
+#SBATCH --exclude=cn02
 #SBATCH --output=logs/run_%x_%A_%a.log
 # Molecular tasks split round-robin over the array (8 x 16 CPUs = 128 CPUs, below the 160-CPU user limit).
 # Resumable: resubmitting skips finished tasks.

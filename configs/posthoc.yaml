@@ -1,0 +1,32 @@
+# Post-hoc reference check (decided 14 Dec 2026 after the main results; docs/deviations.md).
+# Same systems and output folder as configs/main.yaml (systems are reused, not rebuilt); the encoder target is a
+# variational block2 DMRG ground state instead of the TT-SVD truncation. Two spatial bond dimensions:
+#   M = N/2 (fits exactly in a qubit MPS with chi = N) and M = N (same central rank as the TT-SVD chi = N state).
+# These tasks are excluded from the pre-specified H1-H4 tests and reported separately.
+name: main
+out: results/main
+seed: 0
+dense_max: 6000
+chebyshev: true
+chebyshev_max_terms: 20000
+orderings: [canonical, fiedler]
+chi_ref: [N]
+layers_per_qubit: 6
+pite_layers: all
+molecules:
+  - {kind: hchain, n_atoms: 6, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], reference: dmrg, dmrg_bond_factor: 0.5}
+  - {kind: hchain, n_atoms: 6, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], reference: dmrg, dmrg_bond_factor: 1.0}
+  - {kind: hchain, n_atoms: 8, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], reference: dmrg, dmrg_bond_factor: 0.5}
+  - {kind: hchain, n_atoms: 8, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], reference: dmrg, dmrg_bond_factor: 1.0}
+  - {kind: lih, bonds: [1.0, 1.6, 2.4, 3.2, 4.0], reference: dmrg, dmrg_bond_factor: 0.5}
+  - {kind: lih, bonds: [1.0, 1.6, 2.4, 3.2, 4.0], reference: dmrg, dmrg_bond_factor: 1.0}
+  - {kind: n2, ncas: 6, nelecas: 6, bonds: [0.9, 1.1, 1.3, 1.6, 2.0, 2.4], reference: dmrg, dmrg_bond_factor: 0.5}
+  - {kind: n2, ncas: 6, nelecas: 6, bonds: [0.9, 1.1, 1.3, 1.6, 2.0, 2.4], reference: dmrg, dmrg_bond_factor: 1.0}
+  - {kind: n2, ncas: 8, nelecas: 10, bonds: [0.9, 1.1, 1.3, 1.6, 2.0, 2.4], reference: dmrg, dmrg_bond_factor: 0.5}
+  - {kind: n2, ncas: 8, nelecas: 10, bonds: [0.9, 1.1, 1.3, 1.6, 2.0, 2.4], reference: dmrg, dmrg_bond_factor: 1.0}
+  - {kind: hchain, n_atoms: 6, orbitals: lowdin, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], orderings: [canonical], reference: dmrg, dmrg_bond_factor: 0.5}
+  - {kind: hchain, n_atoms: 8, orbitals: lowdin, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], orderings: [canonical], reference: dmrg, dmrg_bond_factor: 0.5}
+  # 20 qubits: fewer PITE depths (cost)
+  - {kind: hchain, n_atoms: 10, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], reference: dmrg, dmrg_bond_factor: 0.5, pite_layers: {every_upto: 8, stride: 12}}
+  - {kind: hchain, n_atoms: 10, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], reference: dmrg, dmrg_bond_factor: 1.0, pite_layers: {every_upto: 8, stride: 12}}
+  - {kind: hchain, n_atoms: 10, orbitals: lowdin, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], orderings: [canonical], reference: dmrg, dmrg_bond_factor: 0.5, pite_layers: {every_upto: 8, stride: 12}}

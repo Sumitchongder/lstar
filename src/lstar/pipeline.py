@@ -158,7 +158,7 @@ def run_spin(task: SpinTask, out: Path, pite: bool = True) -> dict:
     ref = reference_mps(g, n, task.chi_ref)
     tr = encode(ref, g, n, task.n_layers, task.chi_ref)
     summary: dict = {"task": task.key, "kind": "heisenberg", "n": n, "hz": task.hz, "chi_ref": task.chi_ref, "n_layers": task.n_layers,
-                     "e0": e0, "gap": gap, "chi_max": tr.chi_max, "fid_exact": tr.fid_exact, "trunc_fid": tr.trunc_fid,
+                     "e0": e0, "gap": gap, "chi_max": tr.chi_max, "fid_exact": tr.fid_exact, "trunc_fid": tr.trunc_fid, "trunc_gap": tr.trunc_gap,
                      "entropy": tr.entropy, "fits": fits_all(tr), "primary": label(PRIMARY), "version": __version__}
     if pite:
         backend = Dense(H.toarray()) if 2**n <= 4096 else Chebyshev(H, 2**n, e_min=e0)
@@ -211,9 +211,17 @@ class MolTask:
     n_layers: int
     pite_layers: object = None
     pite: bool = True
+    reference: str = "ttsvd"  # ttsvd (truncated FCI state, primary) | dmrg (block2 ground state, bond dmrg_m)
+    dmrg_m: int | None = None  # spatial bond dimension for reference = dmrg (default N/2)
+
+    @property
+    def m(self) -> int:
+        return self.dmrg_m if self.dmrg_m else self.chi_ref // 2
 
     @property
     def key(self) -> str:
+        if self.reference == "dmrg":
+            return f"{self.system}_{self.ordering}_dmrgM{self.m}"
         chi = "exact" if self.chi_ref is None else f"chi{self.chi_ref}"
         return f"{self.system}_{self.ordering}_{chi}"
 
@@ -237,7 +245,19 @@ def run_molecule(task: MolTask, out: Path, dense_max: int = 6000, chebyshev: boo
     smap = sector_map(s.norb, s.nelec, order)
     g = ci_to_qubit(s.ci0, smap)
     g = g / np.linalg.norm(g)
-    ref = reference_mps(g, n, task.chi_ref)
+    hs_ref = SectorHamiltonian(s.h1, s.eri, s.ecore, s.norb, s.nelec)
+    if task.reference == "dmrg":
+        if task.ordering.endswith("-blocked") or task.chi_ref is None:
+            raise ValueError("DMRG references need an interleaved order and chi_ref = N")
+        from .dmrg import dmrg_state
+
+        e_ref, ci_ref = dmrg_state(s, spatial, task.m)
+        ref = ci_to_qubit(ci_ref, smap)
+        ref = ref / np.linalg.norm(ref)
+    else:
+        ref = reference_mps(g, n, task.chi_ref)
+        cr = np.ravel(qubit_to_ci(ref, smap))
+        e_ref = float(cr @ (hs_ref @ cr) / (cr @ cr))
     tr = encode(ref, g, n, task.n_layers, task.chi_ref)
     cx_layers = layer_cx_counts(tr.layers)
     enc_cx_cum = [0] + list(np.cumsum(cx_layers))
@@ -247,8 +267,10 @@ def run_molecule(task: MolTask, out: Path, dense_max: int = 6000, chebyshev: boo
     summary: dict = {"task": task.key, "kind": "molecule", "system": task.system, "config": s.config.__dict__, "ordering": task.ordering,
                      "mode_order": order, "chi_ref": task.chi_ref, "n_layers": task.n_layers, "n": n, "norb": s.norb, "nelec": s.nelec,
                      "e0": s.e0, "e1": s.e1, "e_hf": s.e_hf, "gap": s.gap, "chi_max": tr.chi_max,
-                     "indicators": _indicators(s, order, g, spatial), "fid_exact": tr.fid_exact, "trunc_fid": tr.trunc_fid,
-                     "entropy": tr.entropy, "ref_fid": float(abs(np.vdot(ref, g)) ** 2), "fits": fits_all(tr), "primary": label(PRIMARY),
+                     "indicators": _indicators(s, order, g, spatial), "fid_exact": tr.fid_exact, "trunc_fid": tr.trunc_fid, "trunc_gap": tr.trunc_gap,
+                     "entropy": tr.entropy, "ref_fid": float(abs(np.vdot(ref, g)) ** 2), "reference": task.reference,
+                     "dmrg_m": task.m if task.reference == "dmrg" else None, "ref_rank_mid": int(np.sum(tr.svals[0] > 1e-10 * tr.svals[0][0])),
+                     "ref_energy_error": e_ref - s.e0, "fits": fits_all(tr), "primary": label(PRIMARY),
                      "cx_per_layer": cx_layers, "pauli_terms": int(len(weights)), "cx_trotter_step": c_step, "version": __version__}
     # backend for PITE in the target sector
     backend = None

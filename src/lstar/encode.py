@@ -31,6 +31,7 @@ class EncodingTrace:
     fid_exact: list[float] = field(default_factory=list)  # F(l); l = 0 is |<psi_exact|0>|^2
     fid_ref: list[float] = field(default_factory=list)
     trunc_fid: list[float] = field(default_factory=list)
+    trunc_gap: list[float] = field(default_factory=list)  # per layer, see mps.MPDLayer.trunc_gap
 
     def ratio(self, conv: tuple[str, float] = PRIMARY) -> np.ndarray:
         return rank_curve(self.svals, self.chi_max, conv)
@@ -52,6 +53,7 @@ def reference_mps(psi_exact: np.ndarray, n: int, chi: int | None) -> np.ndarray:
 
 
 def encode(psi_ref: np.ndarray, psi_exact: np.ndarray, n: int, n_layers: int, chi_ref: int | None = None) -> EncodingTrace:
+    """Encode ``psi_ref`` layer by layer; fidelities are measured against ``psi_exact``."""
     tr = EncodingTrace(n=n, chi_ref=chi_ref, chi_max=2 ** (n // 2))
     cur = psi_ref / np.linalg.norm(psi_ref)
     ex = psi_exact / np.linalg.norm(psi_exact)
@@ -68,6 +70,7 @@ def encode(psi_ref: np.ndarray, psi_exact: np.ndarray, n: int, n_layers: int, ch
         layer, f = mpd_layer(cur, n)
         tr.layers.append(layer)
         tr.trunc_fid.append(f)
+        tr.trunc_gap.append(layer.trunc_gap)
         cur = apply_layer(cur, layer, dagger=True)
         ex = apply_layer(ex, layer, dagger=True)
         record(cur, ex)

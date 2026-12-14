@@ -64,7 +64,8 @@ class Study:
                         tasks.append(MolTask(system=cfg.key, ordering=ordering, chi_ref=_chi(chi, n),
                                              n_layers=int(m.get("layers_per_qubit", self.raw.get("layers_per_qubit", 6)) * n),
                                              pite_layers=m.get("pite_layers", self.raw.get("pite_layers", "all")),
-                                             pite=bool(m.get("pite", True))))
+                                             pite=bool(m.get("pite", True)), reference=m.get("reference", "ttsvd"),
+                                             dmrg_m=(int(round(float(m["dmrg_bond_factor"]) * n)) if m.get("dmrg_bond_factor") else None)))
         return tasks
 
     def tasks(self) -> list:
