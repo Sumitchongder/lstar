@@ -1,0 +1,13 @@
+{
+ "export": "hardware/h4_R1.500_layers.npz",
+ "mode": "qpu",
+ "backend": "ibm_fez",
+ "shots": 4000,
+ "estimator_shots": 1000,
+ "precision": null,
+ "resilience_level": 1,
+ "max_execution_time": 300,
+ "optimization_level": 3,
+ "seed": 7,
+ "out_root": "results/qpu"
+}

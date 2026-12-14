@@ -1,0 +1,201 @@
+{
+ "e0": -1.9961503255188093,
+ "e_hf": -1.8291374124430253,
+ "l_star": -214.12945558929388,
+ "circuits": [
+  {
+   "name": "hf",
+   "energy": -1.8317736972851664,
+   "energy_std": 0.008704917288274208,
+   "error_vs_fci": 0.16437662823364296,
+   "noiseless_energy": -1.8291374124430235,
+   "w_sector": 0.9615,
+   "w_number": 0.9615,
+   "shots": 4000,
+   "noiseless_w_sector": 1.0
+  },
+  {
+   "name": "l=1",
+   "energy": -1.7537244976081658,
+   "energy_std": 0.016328597076900847,
+   "error_vs_fci": 0.2424258279106435,
+   "noiseless_energy": -1.8720592748449705,
+   "w_sector": 0.73775,
+   "w_number": 0.754,
+   "shots": 4000,
+   "noiseless_w_sector": 1.0000000000000007
+  },
+  {
+   "name": "l=2",
+   "energy": -1.8030253733921628,
+   "energy_std": 0.016788277623400107,
+   "error_vs_fci": 0.1931249521266465,
+   "noiseless_energy": -1.9064176932841037,
+   "w_sector": 0.7145,
+   "w_number": 0.743,
+   "shots": 4000,
+   "noiseless_w_sector": 0.9991375906948732
+  },
+  {
+   "name": "l=3",
+   "energy": -1.6473627396799073,
+   "energy_std": 0.017820228110606365,
+   "error_vs_fci": 0.348787585838902,
+   "noiseless_energy": -1.9344670605548793,
+   "w_sector": 0.68625,
+   "w_number": 0.72925,
+   "shots": 4000,
+   "noiseless_w_sector": 0.9897805332096288
+  },
+  {
+   "name": "l=4",
+   "energy": -1.6580668105025882,
+   "energy_std": 0.018174947652481288,
+   "error_vs_fci": 0.33808351501622114,
+   "noiseless_energy": -1.9615689960704066,
+   "w_sector": 0.6025,
+   "w_number": 0.6585,
+   "shots": 4000,
+   "noiseless_w_sector": 0.9818332327402126
+  },
+  {
+   "name": "l=5",
+   "energy": -1.5836118961899095,
+   "energy_std": 0.01771111088590933,
+   "error_vs_fci": 0.41253842932889984,
+   "noiseless_energy": -1.9696631319608155,
+   "w_sector": 0.5745,
+   "w_number": 0.64275,
+   "shots": 4000,
+   "noiseless_w_sector": 0.9837046184914272
+  },
+  {
+   "name": "l=6",
+   "energy": -1.5475503551020835,
+   "energy_std": 0.01831118357944959,
+   "error_vs_fci": 0.44859997041672584,
+   "noiseless_energy": -1.981280080559874,
+   "w_sector": 0.54825,
+   "w_number": 0.61775,
+   "shots": 4000,
+   "noiseless_w_sector": 0.9880300902443135
+  }
+ ],
+ "lowest_energy_depth": "l=2",
+ "meta": {
+  "backend": "ibm_fez",
+  "job_ids": {
+   "estimator": "dcfr1bfamn1s73atbplg",
+   "sampler": "dcfr1bvamn1s73atbpn0"
+  },
+  "usage_estimator": 145,
+  "usage_sampler": 10
+ },
+ "resources": [
+  {
+   "name": "hf",
+   "two_qubit": 0,
+   "depth": 1,
+   "layout": [
+    132,
+    58,
+    64,
+    14,
+    6,
+    50,
+    2,
+    10
+   ]
+  },
+  {
+   "name": "l=1",
+   "two_qubit": 14,
+   "depth": 51,
+   "layout": [
+    111,
+    110,
+    109,
+    118,
+    129,
+    130,
+    131,
+    132
+   ]
+  },
+  {
+   "name": "l=2",
+   "two_qubit": 27,
+   "depth": 78,
+   "layout": [
+    111,
+    110,
+    109,
+    118,
+    129,
+    130,
+    131,
+    132
+   ]
+  },
+  {
+   "name": "l=3",
+   "two_qubit": 46,
+   "depth": 115,
+   "layout": [
+    111,
+    110,
+    109,
+    118,
+    129,
+    130,
+    131,
+    132
+   ]
+  },
+  {
+   "name": "l=4",
+   "two_qubit": 65,
+   "depth": 144,
+   "layout": [
+    132,
+    131,
+    130,
+    129,
+    118,
+    109,
+    110,
+    111
+   ]
+  },
+  {
+   "name": "l=5",
+   "two_qubit": 84,
+   "depth": 169,
+   "layout": [
+    132,
+    131,
+    130,
+    129,
+    118,
+    109,
+    110,
+    111
+   ]
+  },
+  {
+   "name": "l=6",
+   "two_qubit": 102,
+   "depth": 197,
+   "layout": [
+    132,
+    131,
+    130,
+    129,
+    118,
+    109,
+    110,
+    111
+   ]
+  }
+ ]
+}
