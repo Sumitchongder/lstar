@@ -119,6 +119,10 @@ errors 124, 90, 62, 35, 27, 15 mHa for l = 1…6). Prediction from the FakeFez n
 lowest energy at l = 1–2 (138 mHa), sector weight falling from 0.91 (l = 1) to 0.70 (l = 6). The hardware
 result is reported whatever it is. No claim about L* is made from hardware.
 
+*Added 15 Dec 2026 (after the first run, before the second):* ibm_marrakesh gave lowest encoder energy at l = 1
+(as predicted) but HF below every encoder depth and a flat sector weight ≈ 0.46, traced to physical qubit 98.
+The identical circuits are repeated once on ibm_fez with the decision rule recorded in `docs/deviations.md`.
+
 ## 7. What the paper will and will not claim
 
 Will: whether the logistic law and L* = O(N) hold for these molecular systems under stated counting conventions;
