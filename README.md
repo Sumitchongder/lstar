@@ -62,6 +62,8 @@ Full study on a Slurm cluster: `bash hpc/submit_all.sh` (see `docs/commands.md`)
 
 ## Documents
 
+* `REPRODUCE.md` — which command produces every table and figure of the paper
+
 * `docs/research_plan.md` — question, prior work, design, hypotheses H1–H4 with decision rules (fixed before the molecular runs)
 * `docs/conventions.md` — qubit order, JW signs, encoder, rank counting, fits, PITE
 * `docs/deviations.md` — every change to the original plan, dated, with the reason

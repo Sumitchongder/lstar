@@ -1,0 +1,15 @@
+# Generality checks (added 15 Dec 2026; docs/deviations.md): a split-valence basis and a non-linear molecule.
+# Same protocol, conventions and decision rules as configs/main.yaml; reported as additional systems.
+name: extra
+out: results/extra
+seed: 0
+dense_max: 6000
+orderings: [canonical, fiedler, ga]
+chi_ref: [N]
+layers_per_qubit: 6
+pite_layers: all
+molecules:
+  - {kind: hchain, n_atoms: 4, basis: 6-31g, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0]}          # 16 qubits
+  - {kind: h2o, bonds: [0.8, 1.0, 1.2, 1.5, 1.8, 2.2]}                                       # 14 qubits
+  - {kind: hchain, n_atoms: 4, basis: 6-31g, bonds: [0.75, 1.0, 1.5, 2.0, 2.5, 3.0], orderings: [canonical], reference: dmrg, dmrg_bond_factor: 0.5}
+  - {kind: h2o, bonds: [0.8, 1.0, 1.2, 1.5, 1.8, 2.2], orderings: [canonical], reference: dmrg, dmrg_bond_factor: 0.5}

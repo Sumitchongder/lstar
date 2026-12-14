@@ -22,7 +22,10 @@ from scipy import stats
 
 from lstar.analysis import load_runs, valid
 from lstar.config import Study
+from lstar.costs import df_rank, df_slice_cx, pite_cx
 from lstar.counting import PRIMARY, label
+from lstar.molecules import MolSystem
+from lstar.pipeline import system_path
 from lstar.pite import DE_CHEM
 
 LAB = label(PRIMARY)
@@ -213,7 +216,63 @@ def main() -> None:
                    "median_diff_CI95": [float(x) for x in np.percentile(boots, [2.5, 97.5])],
                    "median_relative_diff": float(np.median(diff / np.array([c["fits"][LAB]["l_star"] for c, _ in pairs]))),
                    "wilcoxon_p_one_sided": float(stats.wilcoxon(diff, alternative="less").pvalue)}
+    if h4:  # Holm correction over the two pre-specified H4 tests (reported in addition to the raw p-values)
+        alts = sorted(h4, key=lambda k: h4[k]["wilcoxon_p_one_sided"])
+        m = len(alts)
+        running = 0.0
+        for i, k in enumerate(alts):
+            running = max(running, min(1.0, (m - i) * h4[k]["wilcoxon_p_one_sided"]))
+            h4[k]["holm_p"] = running
     num["H4_effect_sizes"] = h4
+
+    # ---------------------------------------------------------------- cost-model sensitivity for H3 (exploratory)
+    dts = (0.1, 0.25, 0.5, 1.0)
+    rank_cache: dict = {}
+    cm_rows = []
+    for r in v:
+        hf, mpd = pite_rows(r)
+        if not mpd:
+            continue
+        if r["system"] not in rank_cache:
+            s = MolSystem.load(system_path(st.out, r["system"]))
+            rank_cache[r["system"]] = (s.norb, df_rank(s.eri))
+        norb, L = rank_cache[r["system"]]
+        slices = {"pauli": r["cx_trotter_step"], "df": df_slice_cx(norb, L)}
+        ls = int(round(r["fits"][LAB]["l_star"]))
+        for model, sc in slices.items():
+            for dt in dts:
+                def cost(x, sc=sc, dt=dt):
+                    p = x.get("p_success") or (x["pite"]["p_cum_chem"] * x.get("w_sector", 1.0) if x["pite"]["p_cum_chem"] else None)
+                    if x["pite"]["k_chem"] is None or not p:
+                        return None
+                    return (x["cx_prep"] + pite_cx(x["pite"]["x"], x["pite"]["k_chem"], sc, dt)) / p
+                costs = {l: cost(x) for l, x in mpd.items()}
+                costs = {l: c for l, c in costs.items() if c is not None}
+                if not costs:
+                    continue
+                cmin = min(costs.values())
+                lopt = min(costs, key=costs.get)
+                chf = cost(dict(hf, cx_prep=hf.get("cx_prep", 0))) if hf else None
+                cm_rows.append({"task": r["task"], "model": model, "dt": dt, "slice_cx": sc, "df_leaves": L, "L_star": ls, "l_opt": lopt,
+                                "within_1": abs(lopt - ls) <= 1, "at_grid_edge": lopt == max(costs),
+                                "cost_Lstar_over_min": costs[ls] / cmin if ls in costs else None,
+                                "cost_HF_over_Lstar": (chf / costs[ls]) if chf and ls in costs else None})
+    write_csv(outdir / "h3_cost_models.csv", cm_rows)
+    cm = {}
+    for model in ("pauli", "df"):
+        for dt in dts:
+            rs = [x for x in cm_rows if x["model"] == model and x["dt"] == dt]
+            if not rs:
+                continue
+            def med(key, rs=rs):
+                vals = [x[key] for x in rs if x[key] is not None]
+                return float(np.median(vals)) if vals else None
+            cm[f"{model}|dt={dt}"] = {"n": len(rs), "fraction_within_1": float(np.mean([x["within_1"] for x in rs])),
+                                      "fraction_at_grid_edge": float(np.mean([x["at_grid_edge"] for x in rs])),
+                                      "median_cost_Lstar_over_min": med("cost_Lstar_over_min"),
+                                      "median_cost_HF_over_Lstar": med("cost_HF_over_Lstar"),
+                                      "median_slice_cx": med("slice_cx")}
+    num["exploratory_H3_cost_models"] = cm
 
     # ---------------------------------------------------------------- reference quality and leakage (descriptive)
     ref = []

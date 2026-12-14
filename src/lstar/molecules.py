@@ -19,7 +19,7 @@ from pyscf.fci import addons
 
 @dataclass
 class MolConfig:
-    kind: str  # "hchain" | "lih" | "n2"
+    kind: str  # "hchain" | "lih" | "n2" | "h2o"
     n_atoms: int = 4  # hchain only
     bond: float = 1.0  # Angstrom
     basis: str = "sto-3g"
@@ -35,7 +35,15 @@ class MolConfig:
         cas = f"_cas{self.nelecas}e{self.ncas}o" if self.ncas else ""
         tag = f"h{self.n_atoms}" if self.kind == "hchain" else self.kind
         orb = "" if self.orbitals == "canonical" else f"_{self.orbitals}"
-        return f"{tag}_R{self.bond:.3f}{cas}{orb}"
+        bas = "" if self.basis.lower() == "sto-3g" else "_" + self.basis.lower().replace("*", "s").replace("-", "")
+        return f"{tag}_R{self.bond:.3f}{cas}{orb}{bas}"
+
+    @property
+    def norb(self) -> int:
+        """Number of spatial orbitals (active space if given), without running SCF."""
+        if self.ncas:
+            return self.ncas
+        return gto.M(atom=geometry(self), basis=self.basis, unit="Angstrom", verbose=0).nao
 
 
 @dataclass
@@ -95,6 +103,10 @@ def geometry(cfg: MolConfig) -> list[tuple[str, tuple[float, float, float]]]:
         return [("Li", (0.0, 0.0, 0.0)), ("H", (0.0, 0.0, cfg.bond))]
     if cfg.kind == "n2":
         return [("N", (0.0, 0.0, 0.0)), ("N", (0.0, 0.0, cfg.bond))]
+    if cfg.kind == "h2o":  # symmetric O-H stretch at a fixed H-O-H angle of 104.5 degrees
+        half = np.deg2rad(104.5) / 2
+        return [("O", (0.0, 0.0, 0.0)), ("H", (cfg.bond * np.sin(half), 0.0, cfg.bond * np.cos(half))),
+                ("H", (-cfg.bond * np.sin(half), 0.0, cfg.bond * np.cos(half)))]
     raise ValueError(f"unknown molecule kind {cfg.kind!r}")
 
 

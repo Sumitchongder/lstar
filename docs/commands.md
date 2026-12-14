@@ -119,3 +119,16 @@ sbatch --dependency=afterok:${a}:${h} hpc/10_paper.sbatch
 
 The last job writes `results/paper_bundle.tgz` (tables, statistics, figures). Copy it to the laptop with
 `scp <user>@<host>:/scratch/data/<user>/lstar/results/paper_bundle.tgz E:\Projects\lstar\results\`.
+
+## 7. Final checks and bundle (December 2026)
+
+```bash
+cd /scratch/data/$USER/lstar
+git pull
+scancel 612165                                   # old paper job (superseded by 13_final)
+x=$(sbatch --parsable hpc/11_extra.sbatch)       # H4/6-31G, H2O, extended depth: ~1-3 h, test partition
+sbatch hpc/12_extra_large.sbatch                 # H6/6-31G 24 qubits: up to ~1-2 days (optional for the first draft)
+sbatch --dependency=afterok:612163:${x} hpc/13_final.sbatch
+```
+
+`13_final.sbatch` writes `results/paper_bundle_final.tgz`; rerun it after `12_extra_large` finishes to include it.

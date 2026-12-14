@@ -58,7 +58,7 @@ class Study:
         tasks = []
         for m, cfgs in zip(self.raw.get("molecules", []), self.series()):
             for cfg in cfgs:
-                n = 2 * (cfg.ncas or (cfg.n_atoms if cfg.kind == "hchain" else {"lih": 6, "n2": 10}[cfg.kind]))
+                n = 2 * cfg.norb
                 for ordering in m.get("orderings", self.raw.get("orderings", ["canonical"])):
                     for chi in m.get("chi_ref", self.raw.get("chi_ref", ["N"])):
                         tasks.append(MolTask(system=cfg.key, ordering=ordering, chi_ref=_chi(chi, n),
