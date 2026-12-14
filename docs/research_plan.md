@@ -72,8 +72,8 @@ Result (weight 1e-10): pass for all four h_z. Slopes 0.60–0.81 layers per site
 6.8 for h_z = 0, 0.01, 0.5, 1. With the first plateau rule (max r ≥ 0.999) the gapped N = 16 cases fail
 (plateaus 0.984 and 0.996); see `docs/deviations.md`. L* differs by up to a factor of about 2 between
 thresholds (e.g. N = 14, h_z = 0.5: 4.5 to 6.3). The reproduction is therefore **qualitative**: logistic shape
-and linear-in-N growth are reproduced, absolute L* values depend on the threshold. We will ask the authors for
-their threshold (`docs/author_query.md`).
+and linear-in-N growth are reproduced, absolute L* values depend on the threshold, so every result is reported
+under all seven conventions.
 
 PITE in the spin model behaves as reported: from the MPD state at l ≥ 2 (h_z = 0.5, N = 16) chemical-accuracy
 convergence needs 2–3 steps with P ≈ 0.99, versus 8 steps and P ≈ 0.46 from the Néel state.

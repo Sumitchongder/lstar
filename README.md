@@ -44,7 +44,7 @@ N = 8–16, h_z ∈ {0, 0.01, 0.5, 1}, χ = N, 8N layers (`configs/heisenberg.ya
   slopes 0.60–0.81 layers per site with the primary convention).
 * Absolute L* values depend on the unstated threshold used to count the Schmidt rank (factor up to ≈ 2
   between reasonable choices). We therefore call the reproduction qualitative and report every result under
-  seven conventions (`docs/conventions.md`). A question to the authors is drafted in `docs/author_query.md`.
+  seven conventions (`docs/conventions.md`).
 * PITE from the MPD state converges in fewer steps and with higher success probability than from the Néel
   state, as reported.
 
