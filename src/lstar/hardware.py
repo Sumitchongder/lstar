@@ -112,9 +112,10 @@ class HWConfig:
     mode: str = "qpu"  # qpu | simulate (Aer with the noise model of a fake backend) | ideal
     backend: str | None = None  # QPU name, None = least busy; for simulate: fake backend class name
     shots: int = 4000  # SamplerV2 shots per circuit (sector weights)
-    precision: float = 0.01  # EstimatorV2 target standard error of <H> (hartree)
+    estimator_shots: int = 1000  # EstimatorV2 shots per measurement basis (H4: 68 qubit-wise commuting bases)
+    precision: float | None = None  # alternatively a target precision (sets shots ~ 1/precision^2 per basis); None = use shots
     resilience_level: int = 1  # measurement-error mitigation (TREX); no ZNE/PEC
-    max_execution_time: int = 480  # QPU-second cap per job
+    max_execution_time: int = 300  # QPU-second cap per job
     optimization_level: int = 3
     seed: int = 7
     out_root: str = "results/qpu"
@@ -139,6 +140,24 @@ def _backend(cfg: HWConfig):
     from qiskit_ibm_runtime import fake_provider
 
     return getattr(fake_provider, cfg.backend or "FakeFez")()
+
+
+SECONDS_PER_SHOT = 2.8e-4  # empirical on IBM Heron (P1: 600k shots of small circuits in 164-172 s QPU time)
+
+
+def estimate_qpu_seconds(cfg: HWConfig) -> dict:
+    """Rough QPU-time estimate before submitting (shots x empirical rate + fixed overheads)."""
+    layers, info, arrays = load_export(Path(cfg.export))
+    H = hamiltonian(arrays)
+    labels = H.paulis.to_labels()
+    nonid = H[[i for i, lab in enumerate(labels) if set(lab) != {"I"}]]
+    n_bases = len(nonid.group_commuting(qubit_wise=True))
+    n_circ = 1 + len(arrays["layers"])
+    per_basis = cfg.estimator_shots if not cfg.precision else int(np.ceil(cfg.precision ** -2))
+    est_shots = n_circ * n_bases * per_basis
+    smp_shots = n_circ * cfg.shots
+    sec = (est_shots + smp_shots) * SECONDS_PER_SHOT + 30.0 + 2.0 * n_circ  # TREX calibration + per-circuit overhead
+    return {"circuits": n_circ, "bases": n_bases, "estimator_shots": est_shots, "sampler_shots": smp_shots, "estimated_qpu_seconds": round(sec)}
 
 
 def run(cfg: HWConfig, resume: str | None = None) -> Path:
@@ -196,7 +215,10 @@ def run(cfg: HWConfig, resume: str | None = None) -> Path:
                 ejob, sjob = service.job(ids["estimator"]), service.job(ids["sampler"])
             else:
                 est = EstimatorV2(mode=backend)
-                est.options.default_precision = cfg.precision
+                if cfg.precision:
+                    est.options.default_precision = cfg.precision
+                else:
+                    est.options.default_shots = cfg.estimator_shots
                 est.options.resilience_level = cfg.resilience_level
                 est.options.max_execution_time = cfg.max_execution_time
                 est.options.seed_estimator = cfg.seed
@@ -220,7 +242,7 @@ def run(cfg: HWConfig, resume: str | None = None) -> Path:
             from qiskit_aer.primitives import SamplerV2 as AerSampler
 
             est = AerEstimator.from_backend(backend)
-            est.options.default_precision = cfg.precision
+            est.options.default_precision = cfg.precision or cfg.estimator_shots ** -0.5
             eres = est.run(list(zip(isa, obs))).result()
             smp = AerSampler.from_backend(backend, seed=cfg.seed)
             sres = smp.run(meas, shots=cfg.shots).result()

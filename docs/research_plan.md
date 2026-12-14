@@ -112,7 +112,8 @@ degenerate; H4/8-qubit tasks are reported but excluded from H1–H4 (n ≥ 10 qu
 
 H4/STO-3G, R = 1.5 Å, 8 qubits, canonical interleaved order, χ = N. Because L* is degenerate at 8 qubits (Sec. 4),
 the hardware experiment is a **depth scan l = 1…6 plus HF**, measuring ⟨H⟩ of the raw encoder state (EstimatorV2,
-TREX only) and the target-sector weight (SamplerV2, 4000 shots). Question: at which depth does hardware noise
+TREX only, 1000 shots per measurement basis, 68 bases) and the target-sector weight (SamplerV2, 4000 shots);
+estimated QPU time about 3 minutes. Question: at which depth does hardware noise
 overtake the noiseless gain? The circuits are frozen in `hardware/h4_R1.500_layers.npz` (9 Dec 2026; noiseless
 errors 124, 90, 62, 35, 27, 15 mHa for l = 1…6). Prediction from the FakeFez noise model without mitigation:
 lowest energy at l = 1–2 (138 mHa), sector weight falling from 0.91 (l = 1) to 0.70 (l = 6). The hardware
