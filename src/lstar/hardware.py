@@ -221,7 +221,6 @@ def run(cfg: HWConfig, resume: str | None = None) -> Path:
                     est.options.default_shots = cfg.estimator_shots
                 est.options.resilience_level = cfg.resilience_level
                 est.options.max_execution_time = cfg.max_execution_time
-                est.options.seed_estimator = cfg.seed
                 ejob = est.run(list(zip(isa, obs)))
                 job_file.write_text(json.dumps({"estimator": ejob.job_id(), "backend": backend.name, "submitted": stamp}))
                 smp = SamplerV2(mode=backend)
