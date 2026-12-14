@@ -119,9 +119,20 @@ errors 124, 90, 62, 35, 27, 15 mHa for l = 1…6). Prediction from the FakeFez n
 lowest energy at l = 1–2 (138 mHa), sector weight falling from 0.91 (l = 1) to 0.70 (l = 6). The hardware
 result is reported whatever it is. No claim about L* is made from hardware.
 
-*Added 15 Dec 2026 (after the first run, before the second):* ibm_marrakesh gave lowest encoder energy at l = 1
+*Added 14 Dec 2026 (after the first run, before the second):* ibm_marrakesh gave lowest encoder energy at l = 1
 (as predicted) but HF below every encoder depth and a flat sector weight ≈ 0.46, traced to physical qubit 98.
-The identical circuits are repeated once on ibm_fez with the decision rule recorded in `docs/deviations.md`.
+The identical circuits are repeated once on ibm_fez with the decision rule recorded in `docs/deviations.md`
+(rule committed 14:30 IST, fez run submitted 14:32 IST).
+
+*Outcome (14 Dec 2026).* ibm_fez (jobs dcfr1bfamn1s73atbplg, dcfr1bvamn1s73atbpn0): sector weight 0.738 (l = 1)
+falling monotonically to 0.548 (l = 6); no single defective qubit (largest mean excess occupation −0.07).
+The pre-specified rule is therefore not met in either branch: the weight decreases with depth as for gate
+noise, but starts below the 0.8 threshold. Particle-number errors on fez are mostly losses (N < 4: 16 % at l = 1,
+22 % at l = 6; N > 4: 9–16 %), on marrakesh mostly gains (N > 4: 42 % at l = 1), consistent with the qubit-98
+fault there. On both devices HF (164 / 162 mHa above E_FCI) is below every encoder depth; the lowest encoder
+energy is at l = 2 on fez (193 mHa) and l = 1 on marrakesh (269 mHa), in line with the prediction of a minimum
+at l = 1–2. Reported: both runs, the per-qubit diagnostics, and the statement that on current hardware, without
+error mitigation beyond TREX, the MPD encoder for H4 does not improve on HF at any depth tested.
 
 ## 7. What the paper will and will not claim
 
