@@ -235,9 +235,12 @@ def fig3(res: Path, figdir: Path, mol: pd.DataFrame, num: dict) -> None:
 def fig4(res: Path, figdir: Path, num: dict) -> None:
     p = res / "main/paper/dmrg_vs_ttsvd.csv"
     d = pd.read_csv(p)
-    d["failed"] = d.dmrg_ref_fid < 0.05
-    num["dmrg_failed_runs"] = int(d.failed.sum())
-    ok = d[~d.failed].copy()
+    # v0.3.2: low-fidelity DMRG references are genuine lowest-energy bond-M states (docs/deviations.md), so all
+    # pairs are shown; the subset with reference fidelity >= 0.05 is reported as a robustness check
+    d["low_fid"] = d.dmrg_ref_fid < 0.05
+    num["dmrg_low_fidelity_refs"] = int(d.low_fid.sum())
+    hi = d[~d.low_fid]
+    ok = d.copy()
     ok["family"] = ok.family.str.replace("N2", "N$_2$").str.replace("H10", "H$_{10}$").str.replace("H6", "H$_6$").str.replace("H8", "H$_8$")
     fig, ax = plt.subplots(1, 2, figsize=(7.0, 2.3), gridspec_kw={"width_ratios": [1.4, 1], "wspace": 0.25})
     fig.subplots_adjust(right=0.84)
@@ -268,8 +271,8 @@ def fig4(res: Path, figdir: Path, num: dict) -> None:
     ax[1].set_title("(b) where both fits are valid", fontsize=7.5, loc="left")
     fig.savefig(figdir / "fig4_reference.pdf")
     plt.close(fig)
-    num["dmrg_check"] = {"pairs_all": len(d), "pairs_ok": len(ok), "valid_ttsvd_ok": float(ok.ttsvd_valid.mean()),
-                         "valid_dmrg_ok": float(ok.dmrg_valid.mean()), "valid_ttsvd_all": float(d.ttsvd_valid.mean()),
+    num["dmrg_check"] = {"pairs_all": len(d), "pairs_highfid": len(hi), "valid_ttsvd_highfid": float(hi.ttsvd_valid.mean()),
+                         "valid_dmrg_highfid": float(hi.dmrg_valid.mean()), "valid_ttsvd_all": float(d.ttsvd_valid.mean()),
                          "valid_dmrg_all": float(d.dmrg_valid.mean()), "both_valid": len(both),
                          "spearman_both": float(both[["ttsvd_L_star", "dmrg_L_star"]].corr(method="spearman").iloc[0, 1]) if len(both) > 3 else None,
                          "median_dmrg_minus_ttsvd": float((both.dmrg_L_star - both.ttsvd_L_star).median()) if len(both) else None,

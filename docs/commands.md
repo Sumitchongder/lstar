@@ -132,3 +132,17 @@ sbatch --dependency=afterok:612163:${x} hpc/13_final.sbatch
 ```
 
 `13_final.sbatch` writes `results/paper_bundle_final.tgz`; rerun it after `12_extra_large` finishes to include it.
+
+## 8. v0.3.2: DMRG references as best of five starts (15 Dec 2026)
+
+Login node: only git / sbatch / squeue / sacct / ls / tail. Archiving runs inside job 15.
+
+```bash
+cd /scratch/data/$USER/lstar && git pull
+a=$(sbatch --parsable hpc/15_archive_dmrg.sbatch)
+p=$(sbatch --parsable --dependency=afterok:${a} hpc/08_posthoc_array.sbatch)
+x=$(sbatch --parsable --dependency=afterok:${a} hpc/16_extra_dmrg.sbatch)
+sbatch --dependency=afterok:${p}:${x} hpc/13_final.sbatch
+```
+6 × 16 + 16 = 112 CPUs. A failing task no longer stops `lstar run`: it is printed as `FAILED` and the job ends
+with exit code 1 (so 13_final will not start; check `grep FAILED logs/post_*.log logs/xdmrg_*.log`).

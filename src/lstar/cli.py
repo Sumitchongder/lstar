@@ -85,14 +85,27 @@ def main(argv: list[str] | None = None) -> int:
             ids = [i for i in range(n_tasks) if i % m == k]
         else:
             ids = list(range(n_tasks)) if a.all else a.task_id
+        # a failing task is reported and the others continue; the exit code is 1 if any task failed
+        failed = []
         if a.workers <= 1:
             for i in ids:
-                print(_run_one(a.config, i, a.skip_done), flush=True)
+                try:
+                    print(_run_one(a.config, i, a.skip_done), flush=True)
+                except Exception as exc:  # noqa: BLE001
+                    failed.append(i)
+                    print(f"[{i}] FAILED: {type(exc).__name__}: {exc}", flush=True)
         else:
             with ProcessPoolExecutor(max_workers=a.workers) as ex:
-                futs = [ex.submit(_run_one, a.config, i, a.skip_done) for i in ids]
+                futs = {ex.submit(_run_one, a.config, i, a.skip_done): i for i in ids}
                 for f in as_completed(futs):
-                    print(f.result(), flush=True)
+                    try:
+                        print(f.result(), flush=True)
+                    except Exception as exc:  # noqa: BLE001
+                        failed.append(futs[f])
+                        print(f"[{futs[f]}] FAILED: {type(exc).__name__}: {exc}", flush=True)
+        if failed:
+            print(f"{len(failed)} task(s) failed: {sorted(failed)}", flush=True)
+            return 1
         return 0
     if a.cmd == "analyze":
         from .analysis import analyze

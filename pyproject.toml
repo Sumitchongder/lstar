@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lstar"
-version = "0.3.0"
+version = "0.3.2"
 description = "Testing the logistic Schmidt-rank rule (L*) of matrix-product-disentangler encodings for strongly correlated molecules, with PITE from the encoded state"
 readme = "README.md"
 license = { text = "Apache-2.0" }

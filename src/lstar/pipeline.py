@@ -246,12 +246,13 @@ def run_molecule(task: MolTask, out: Path, dense_max: int = 6000, chebyshev: boo
     g = ci_to_qubit(s.ci0, smap)
     g = g / np.linalg.norm(g)
     hs_ref = SectorHamiltonian(s.h1, s.eri, s.ecore, s.norb, s.nelec)
+    dmrg_info = None
     if task.reference == "dmrg":
         if task.ordering.endswith("-blocked") or task.chi_ref is None:
             raise ValueError("DMRG references need an interleaved order and chi_ref = N")
         from .dmrg import dmrg_state
 
-        e_ref, ci_ref = dmrg_state(s, spatial, task.m)
+        e_ref, ci_ref, dmrg_info = dmrg_state(s, spatial, task.m, return_info=True)
         ref = ci_to_qubit(ci_ref, smap)
         ref = ref / np.linalg.norm(ref)
     else:
@@ -271,7 +272,8 @@ def run_molecule(task: MolTask, out: Path, dense_max: int = 6000, chebyshev: boo
                      "entropy": tr.entropy, "ref_fid": float(abs(np.vdot(ref, g)) ** 2), "reference": task.reference,
                      "dmrg_m": task.m if task.reference == "dmrg" else None, "ref_rank_mid": int(np.sum(tr.svals[0] > 1e-10 * tr.svals[0][0])),
                      "ref_energy_error": e_ref - s.e0, "fits": fits_all(tr), "primary": label(PRIMARY),
-                     "cx_per_layer": cx_layers, "pauli_terms": int(len(weights)), "cx_trotter_step": c_step, "version": __version__}
+                     "cx_per_layer": cx_layers, "pauli_terms": int(len(weights)), "cx_trotter_step": c_step, "version": __version__,
+                     "dmrg_info": dmrg_info}
     # backend for PITE in the target sector
     backend = None
     if task.pite:

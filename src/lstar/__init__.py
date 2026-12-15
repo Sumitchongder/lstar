@@ -1,3 +1,3 @@
 """lstar: testing the logistic Schmidt-rank rule (L*) of MPD encodings for molecules, with PITE from the encoded state."""
 
-__version__ = "0.3.0"
+__version__ = "0.3.2"

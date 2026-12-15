@@ -8,6 +8,7 @@
 #SBATCH --time=2-00:00:00
 #SBATCH --exclude=cn02
 #SBATCH --output=logs/redo_%j.log
+# SUPERSEDED by 15_archive_dmrg + 08_posthoc_array + 16_extra_dmrg (v0.3.2). Kept for the record.
 # Recompute the DMRG-reference runs whose warm-up had converged to the wrong state (13 of 158), with the fixed
 # warm-up. Other runs are untouched (--skip-done).
 set -euo pipefail
