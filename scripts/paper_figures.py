@@ -35,11 +35,15 @@ plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "legend.fontsize": 6.5
 
 def family(r: dict) -> str:
     c = r["config"]
+    basis = c.get("basis", "sto-3g").lower()
+    tag = "" if basis == "sto-3g" else f"/{c['basis']}"
     if c["kind"] == "hchain":
-        return f"H{c['n_atoms']}" + (" Löwdin" if c.get("orbitals", "canonical") == "lowdin" else "")
+        return f"H{c['n_atoms']}{tag}" + (" Löwdin" if c.get("orbitals", "canonical") == "lowdin" else "")
     if c["kind"] == "n2":
-        return f"N$_2$({c['nelecas']},{c['ncas']})"
-    return "LiH"
+        return f"N$_2$({c['nelecas']},{c['ncas']})" + tag
+    if c["kind"] == "h2o":
+        return "H2O" + tag
+    return c["kind"].replace("lih", "LiH") + tag
 
 
 def save_csv(path: Path, header: list[str], rows: list[list]) -> None:

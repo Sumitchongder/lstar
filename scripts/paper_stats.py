@@ -34,11 +34,15 @@ RNG = np.random.default_rng(20261214)
 
 def family(r: dict) -> str:
     c = r["config"]
+    basis = c.get("basis", "sto-3g").lower()
+    tag = "" if basis == "sto-3g" else f"/{c['basis']}"
     if c["kind"] == "hchain":
-        return f"H{c['n_atoms']}" + (" (Löwdin)" if c.get("orbitals", "canonical") == "lowdin" else "")
+        return f"H{c['n_atoms']}{tag}" + (" (Löwdin)" if c.get("orbitals", "canonical") == "lowdin" else "")
     if c["kind"] == "n2":
-        return f"N2 CAS({c['nelecas']},{c['ncas']})"
-    return "LiH"
+        return f"N2 CAS({c['nelecas']},{c['ncas']})" + tag
+    if c["kind"] == "h2o":
+        return "H2O" + tag
+    return c["kind"].replace("lih", "LiH") + tag
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> tuple[float, float]:

@@ -42,35 +42,11 @@ def dmrg_energy(s: MolSystem, spatial_order, bond_dim: int, n_sweeps: int = 20, 
     return float(e)
 
 
-def dmrg_state(s: MolSystem, spatial_order, bond_dim: int, n_sweeps: int = 20, threads: int = 1, seed: int = 0,
-               warm_bond_dim: int = 256) -> tuple[float, np.ndarray]:
-    """(energy of the returned state, normalised CI array in the original orbital basis) at spatial bond ``bond_dim``.
-
-    To avoid local minima in other symmetry sectors at small M (observed with random initial MPS), DMRG is first
-    converged at ``warm_bond_dim`` (essentially exact for <= 10 orbitals) and that ground state is then the initial
-    guess for the sweeps at ``bond_dim`` (the first sweep truncates it, later sweeps optimise variationally). The
-    returned energy is that of the final, truncated state (recomputed from its CI vector), not the two-site
-    sweep energy.
-    """
-    from pyblock2.driver.core import DMRGDriver, SymmetryTypes
+def _ket_to_ci(d, ket, s, perm: np.ndarray) -> np.ndarray:
+    """block2 MPS -> normalised CI array in the original orbital basis (PySCF signs)."""
     from pyscf.fci import cistring
 
-    from .fermion import SectorHamiltonian
-
-    perm = np.asarray(spatial_order)
-    h1 = s.h1[np.ix_(perm, perm)]
-    eri = s.eri[np.ix_(perm, perm, perm, perm)]
-    with tempfile.TemporaryDirectory() as tmp:
-        d = DMRGDriver(scratch=tmp, symm_type=SymmetryTypes.SZ, n_threads=threads, stack_mem=1 << 30)
-        d.initialize_system(n_sites=s.norb, n_elec=sum(s.nelec), spin=s.nelec[0] - s.nelec[1], orb_sym=[0] * s.norb)
-        mpo = d.get_qc_mpo(h1e=h1, g2e=eri, ecore=s.ecore, iprint=0)
-        ket = d.get_random_mps(tag="KET", bond_dim=min(warm_bond_dim, 64), nroots=1)
-        wd = [min(warm_bond_dim, 64)] * 4 + [warm_bond_dim] * 12
-        d.dmrg(mpo, ket, n_sweeps=len(wd), bond_dims=wd, noises=[1e-5] * 6 + [0.0] * 10, thrds=[1e-12] * len(wd), iprint=0)
-        d.dmrg(mpo, ket, n_sweeps=n_sweeps, bond_dims=[bond_dim] * n_sweeps, noises=[0.0] * n_sweeps, thrds=[1e-12] * n_sweeps, iprint=0)
-        d.adjust_mps(ket, dot=1)
-        dets, vals = d.get_csf_coefficients(ket, cutoff=0.0, fci_conv=True, iprint=0)
-        d.finalize()
+    dets, vals = d.get_csf_coefficients(ket, cutoff=0.0, fci_conv=True, iprint=0)
     dets = np.asarray(dets)
     vals = np.asarray(vals, dtype=float)
     # site k of the DMRG holds orbital perm[k]; local states 0 empty, 1 alpha, 2 beta, 3 double
@@ -88,7 +64,48 @@ def dmrg_state(s: MolSystem, spatial_order, bond_dim: int, n_sweeps: int = 20, t
     # reordering the orbitals changes the creation order inside each spin string: fix the sign per string
     sign = _string_sign(a_occ[keep], perm) * _string_sign(b_occ[keep], perm)
     ci[ia, ib] = sign * vals[keep]
-    ci /= np.linalg.norm(ci)
+    return ci / np.linalg.norm(ci)
+
+
+def dmrg_state(s: MolSystem, spatial_order, bond_dim: int, n_sweeps: int = 20, threads: int = 1, seed: int = 0,
+               warm_bond_dim: int = 256, min_warm_fidelity: float | None = 0.99, max_tries: int = 6) -> tuple[float, np.ndarray]:
+    """(energy of the returned state, normalised CI array in the original orbital basis) at spatial bond ``bond_dim``.
+
+    DMRG is first converged at ``warm_bond_dim`` (essentially exact for <= 10 orbitals). From a random initial MPS
+    this occasionally converges to an excited state of another symmetry (observed for 13 of 158 tasks, e.g. LiH
+    with an energy 2 Ha too high); the warm state is therefore checked against the exact ground state ``s.ci0``
+    (fidelity >= ``min_warm_fidelity``) and the warm-up is repeated with a new random initial MPS if needed. The
+    converged warm state is then the initial guess for the sweeps at ``bond_dim`` (the first sweep truncates it,
+    later sweeps optimise variationally). The returned energy is that of the final, truncated state.
+    """
+    from pyblock2.driver.core import DMRGDriver, SymmetryTypes
+
+    from .fermion import SectorHamiltonian
+
+    perm = np.asarray(spatial_order)
+    h1 = s.h1[np.ix_(perm, perm)]
+    eri = s.eri[np.ix_(perm, perm, perm, perm)]
+    with tempfile.TemporaryDirectory() as tmp:
+        d = DMRGDriver(scratch=tmp, symm_type=SymmetryTypes.SZ, n_threads=threads, stack_mem=1 << 30)
+        d.initialize_system(n_sites=s.norb, n_elec=sum(s.nelec), spin=s.nelec[0] - s.nelec[1], orb_sym=[0] * s.norb)
+        mpo = d.get_qc_mpo(h1e=h1, g2e=eri, ecore=s.ecore, iprint=0)
+        wd = [min(warm_bond_dim, 64)] * 4 + [warm_bond_dim] * 12
+        ket = None
+        for attempt in range(max_tries):
+            d.bw.b.Random.rand_seed(seed + 1 + 7919 * attempt)
+            ket = d.get_random_mps(tag=f"KET{attempt}", bond_dim=min(warm_bond_dim, 64), nroots=1)
+            d.dmrg(mpo, ket, n_sweeps=len(wd), bond_dims=wd, noises=[1e-5] * 6 + [0.0] * 10, thrds=[1e-12] * len(wd), iprint=0)
+            if min_warm_fidelity is None:
+                break
+            warm = _ket_to_ci(d, ket, s, perm)
+            if abs(np.vdot(warm, s.ci0 / np.linalg.norm(s.ci0))) ** 2 >= min_warm_fidelity:
+                break
+        else:
+            raise RuntimeError(f"DMRG warm-up did not reach the ground state in {max_tries} attempts")
+        d.dmrg(mpo, ket, n_sweeps=n_sweeps, bond_dims=[bond_dim] * n_sweeps, noises=[0.0] * n_sweeps, thrds=[1e-12] * n_sweeps, iprint=0)
+        d.adjust_mps(ket, dot=1)
+        ci = _ket_to_ci(d, ket, s, perm)
+        d.finalize()
     if np.vdot(ci, s.ci0) < 0:
         ci = -ci
     hs = SectorHamiltonian(s.h1, s.eri, s.ecore, s.norb, s.nelec)
@@ -134,7 +151,7 @@ def spin_dmrg_reference(n: int, hz: float, bond_dim: int, threads: int = 1) -> t
     h1, eri, ecore = heisenberg_as_fermions(n, hz)
     na = cistring.num_strings(n, n // 2)
     dummy = types.SimpleNamespace(h1=h1, eri=eri, ecore=ecore, norb=n, nelec=(n // 2, 0), ci0=np.ones((na, 1)))
-    e, ci = dmrg_state(dummy, np.arange(n), bond_dim, threads=threads)
+    e, ci = dmrg_state(dummy, np.arange(n), bond_dim, threads=threads, min_warm_fidelity=None)
     strs = np.asarray(cistring.make_strings(range(n), n // 2), dtype=np.int64)
     bits = (strs[:, None] >> np.arange(n)[None, :]) & 1
     idx = bits @ (1 << (n - 1 - np.arange(n))).astype(np.int64)
