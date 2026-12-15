@@ -1,0 +1,247 @@
+\documentclass[aps,pra,twocolumn,superscriptaddress,nofootinbib,floatfix]{revtex4-2}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor,bm}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\providecommand{\ket}[1]{|#1\rangle}
+\newcommand{\Lstar}{L^{*}}
+\newcommand{\chicut}{\chi_{\rm cut}}
+% numbers of the post-hoc DMRG-reference check (updated from paper/numbers.json)
+\newcommand{\dmrgPairs}{145}
+\newcommand{\dmrgTT}{73}
+\newcommand{\dmrgDM}{36}
+\newcommand{\dmrgBoth}{51}
+\newcommand{\dmrgRho}{0.72}
+\newcommand{\dmrgShift}{1.3}
+
+\begin{document}
+
+\title{Layered matrix-product-state encoding of molecular ground states:\\ testing a logistic Schmidt-rank rule}
+
+\author{Sumit Tapas Chongder}
+\email{sumitchongder960@gmail.com}
+\affiliation{Department of Computer Science \& Engineering, Indian Institute of Technology Jodhpur, Jodhpur 342030, India}
+\affiliation{Department of Physics, Indian Institute of Technology Jodhpur, Jodhpur 342030, India}
+\date{\today}
+
+\begin{abstract}
+Optimization-free matrix-product-disentangler (MPD) circuits load a matrix product state (MPS) onto qubits layer by layer. For a spin chain, the central-bond Schmidt rank of the disentangled state was recently reported to grow logistically with the number of layers, and the logistic midpoint $\Lstar$ was proposed as the depth at which to stop encoding and hand over to probabilistic imaginary-time evolution (PITE). We test this rule on molecular Hamiltonians under the Jordan--Wigner map: hydrogen chains, LiH and N$_2$ active spaces with 12--20 qubits across bond dissociation, two orbital bases, three orbital orderings, and additional 6-31G, H$_2$O and 24-qubit systems, with hypotheses and decision rules fixed in a dated plan before the production runs. The spin-chain behavior is reproduced qualitatively, but the value of $\Lstar$ depends on the unstated threshold used to count the Schmidt rank (up to a factor of about 2). For molecules the logistic law held in 79\% of cases (95\% CI 70--88\%), below the pre-specified 80\%: in nearly all hydrogen-chain cases but in 27\% for LiH, 28--61\% for N$_2$ and 2 of 18 for H$_2$O. Building the reference MPS by variational DMRG instead of truncating the exact state lowered the fraction of valid fits from \dmrgTT\% to \dmrgDM\% on the same targets. $\Lstar$ was within one layer of the cheapest depth to chemical accuracy in 8\% of cases under two gate-count models; stopping at $\Lstar$ cost a median 1.7 times the minimum, although starting PITE from the encoder was still 1.4 times cheaper than from Hartree--Fock. Entanglement-based orderings changed $\Lstar$ by less than 0.2 layers. The encoder leaked a median of up to 7\% of the weight out of the target particle-number sector (26\% in one 24-qubit case), and $\Lstar$ shifted by a median 0.5 layers under perturbations of the target of norm $10^{-8}$. On two IBM processors (8-qubit H$_4$), the Hartree--Fock state had a lower energy than every encoder depth.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+Ground-state algorithms such as phase estimation, imaginary-time evolution and subspace methods need an initial state with substantial overlap with the target~\cite{fomichev2024initial}. For strongly correlated molecules, matrix product states (MPS) obtained with the density-matrix renormalization group (DMRG)~\cite{white1992dmrg,schollwock2011dmrg} are a natural classical source of such states, which raises the question of how to load an MPS onto qubits at low cost. A family of methods disentangles the MPS layer by layer into a product state and runs the inverse circuit: the analytical matrix-product disentangler (MPD) of Ran~\cite{ran2020encoding}, variational refinements~\cite{mansuroglu2026disentangle,szoldra2026mps}, Schmidt-spectrum optimization~\cite{green2025sso} and environment-aware divide-and-conquer compilation, benchmarked recently on hydrogen chains, iron--sulfur clusters and FeMoco~\cite{liu2026mpsprep}.
+
+Watanabe \emph{et al.}~\cite{watanabe2026mps} combined MPD encoding with probabilistic imaginary-time evolution (PITE)~\cite{kosugi2022pite,nishi2023pite,ejima2025pite}. For the staggered-field Heisenberg chain they report that the central-bond Schmidt rank of the partially disentangled state grows logistically with the number of MPD layers, that the logistic midpoint $\Lstar$ scales as $O(N)$, and they propose stopping the encoder near $\Lstar$, where its gains saturate, and suppressing the remaining excited-state components with a deterministic PITE schedule.
+
+Whether this rule transfers to molecules is not obvious. Under the Jordan--Wigner (JW) map~\cite{jordan1928} the qubit order is a choice (orbital ordering and spin layout), correlation strength changes along a dissociation curve, the encoder does not conserve particle number, and the reference MPS of a molecule is an approximation whose quality depends on the orbitals and on how it is built. We therefore ask: \emph{for molecular ground states, does the logistic law hold, what determines $\Lstar$, and is $\Lstar$ a good depth at which to hand over to PITE?}
+
+Our contributions are:
+(i)~a reproduction of the spin-chain result showing that $\Lstar$ depends on the threshold used to count the Schmidt rank, which is not stated in Ref.~\cite{watanabe2026mps};
+(ii)~a test of four hypotheses on 618 molecular encodings with 8--20 qubits, with decision rules fixed in advance, plus 24-qubit, split-valence-basis and H$_2$O checks;
+(iii)~the finding that the law is system dependent and, for molecules, depends strongly on how the reference MPS is built;
+(iv)~a cost analysis under two gate-count models showing that $\Lstar$ is not the cost-optimal hand-off depth;
+(v)~quantification of particle-number leakage and of round-off sensitivity of MPD encodings; and
+(vi)~a small hardware test on two IBM processors.
+We do not propose a new encoder or a new PITE variant, and nothing here concerns quantum advantage.
+
+\section{Background}\label{sec:background}
+\subsection{MPD encoding}
+Let $\ket{\psi_{\rm ref}}$ be an MPS on $N$ qubits. One MPD layer~\cite{ran2020encoding} truncates the current state $\ket{\psi_l}$ to bond dimension 2 in left-canonical form, completes each tensor to a unitary (a two-qubit gate for each of the $N-1$ bonds and one single-qubit gate), giving a sequential circuit $P_l$ with $P_l\ket{0}^{\otimes N}$ equal to the truncated state, and applies $U_l=P_l^\dagger$ to the untruncated state: $\ket{\psi_{l}}=U_l\ket{\psi_{l-1}}$, $\ket{\psi_0}=\ket{\psi_{\rm ref}}$. The $l$-layer encoder prepares $P_1\cdots P_l\ket{0}^{\otimes N}$; its fidelity with the exact ground state is $F(l)=|\langle\psi_0^{\rm exact}|P_1\cdots P_l|0\rangle|^2$.
+
+\subsection{Logistic rule}
+Let $\chicut(l)$ be the Schmidt rank of $\ket{\psi_l}$ across the central bond and $\chi_{\max}=2^{\lfloor N/2\rfloor}$. Watanabe \emph{et al.}~\cite{watanabe2026mps} fit
+\begin{equation}
+r(l)=\frac{\chicut(l)}{\chi_{\max}}=\frac{1}{1+(1/r_0-1)\,e^{-\gamma l}},
+\label{eq:logistic}
+\end{equation}
+with midpoint
+\begin{equation}
+\Lstar=\gamma^{-1}\ln(1/r_0-1).
+\label{eq:lstar}
+\end{equation}
+In exact arithmetic every layer applied to a bond-$\chi$ state creates new singular values that are tiny but nonzero, so $\chicut$ must be counted with a threshold. We count the smallest $k$ for which the discarded weight $\sum_{i>k}s_i^2\le10^{-10}$ (primary) and report six alternatives (Table~\ref{tab:conv}).
+
+\subsection{PITE}
+Each first-order PITE step applies, after ancilla post-selection~\cite{kosugi2022pite},
+$f_k(H)=m_0[\cos(s\Delta\tau_k(H-E_0))-s^{-1}\sin(s\Delta\tau_k(H-E_0))]$ with $m_0=0.999$, $s=22.34$ and $E_0$ the exact ground-state energy, as in Ref.~\cite{watanabe2026mps}. We use their schedule: $s\Delta\tau_{\max}=0.62\pi/\Delta$ with $\Delta$ the gap to the next eigenvalue of the target sector, and a linear ramp over $K_{\rm safe}=\lceil\tfrac{3}{2\ln2}\ln[(1-w_0)/(\tilde\varepsilon w_0)]\rceil$ steps ($w_0$ the initial ground-state weight, $\tilde\varepsilon=\varepsilon(4-\varepsilon)/(2-\varepsilon)^2$, $\varepsilon=5\times10^{-7}$). The ramp starts at $0.1\Delta\tau_{\max}$, a value not stated in Ref.~\cite{watanabe2026mps}.
+
+\section{Methods}\label{sec:methods}
+\subsection{Systems}
+Table~\ref{tab:systems} lists the systems. Integrals and full configuration interaction (FCI) ground and first excited states of the target $(N_\alpha,N_\beta)$ sector are computed with PySCF~\cite{sun2020pyscf}. Hydrogen chains use restricted Hartree--Fock (RHF) canonical orbitals or L\"owdin-orthogonalized atomic orbitals (local, as in Ref.~\cite{liu2026mpsprep}); RHF is followed along each dissociation curve from the previous geometry and stability-checked. N$_2$ uses CASCI active spaces. The pre-specified tests use the systems with at least 10 qubits; at 8 qubits a reference with $\chi=N$ has $r_0=N/\chi_{\max}=1/2$ and $\Lstar\approx0$ by construction.
+
+\begin{table}[t]
+\caption{Systems (STO-3G unless stated). Tasks are (geometry, orbital ordering, reference) combinations. $^\dagger$Additional systems added after the main results (Appendix~\ref{app:dev}).}
+\label{tab:systems}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llccc}
+\toprule
+System & Orbitals & Qubits & Bond lengths (\AA) & Tasks\\
+\midrule
+H$_4$, H$_6$, H$_8$, H$_{10}$ & RHF, L\"owdin & 8--20 & 0.75--3.0 (6 points) & 414\\
+LiH & RHF & 12 & 1.0--4.0 (5) & 60\\
+N$_2$ CAS(6e,6o), CAS(10e,8o) & CASCI & 12, 16 & 0.9--2.4 (6) & 144\\
+DMRG-reference check$^\dagger$ & as above & 12--20 & as above & 158\\
+H$_{12}$ & RHF, L\"owdin & 24 & 1.0, 2.0 & 6\\
+H$_4$/6-31G$^\dagger$, H$_2$O$^\dagger$ & RHF & 16, 14 & 0.75--3.0; 0.8--2.2 & 48\\
+H$_6$/6-31G$^\dagger$ & RHF & 24 & 1.0, 2.0 & 4\\
+Heisenberg chain & -- & 8--16 & $h_z\in\{0,0.01,0.5,1\}$ & 20\\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Qubit encoding and orderings}
+Spin orbitals are mapped to qubits by JW with $\alpha_p,\beta_p$ on adjacent qubits (interleaved; a blocked layout with all $\alpha$ before all $\beta$ is a control). FCI vectors are mapped to qubit vectors with the fermionic sign of reordering the creation operators; the mapping is checked against an independent JW construction of the Hamiltonian to $10^{-10}$. As in DMRG, where the orbital order strongly affects the required bond dimension~\cite{moritz2005ordering}, spatial orbitals are ordered canonically, by the Fiedler vector of the mutual-information graph Laplacian~\cite{barcza2011qi,olivares2015dmrg}, or by a genetic algorithm minimizing $I_{\rm dist}=\sum_{ij}I_{ij}|i-j|^2$~\cite{barcza2011qi} (seeded with the other two orders). Single- and two-orbital entropies $s_i$ and mutual information $I_{ij}=s_i+s_j-s_{ij}$~\cite{legeza2003entropy,rissler2006orbital} are computed exactly from the FCI vector.
+
+\subsection{Reference MPS}
+The primary reference is the truncation of the exact ground state to qubit bond dimension $\chi=N$ by successive singular value decompositions (TT-SVD), the bond dimension used in Ref.~\cite{watanabe2026mps}; $\chi=2N$ and the exact state are also encoded. After the main results we added a check with references built as in Ref.~\cite{watanabe2026mps}, by DMRG: block2~\cite{zhai2023block2} ground states on spatial-orbital sites with bond dimension $M=N/2$ (which fits exactly in a qubit MPS with $\chi=N$) and $M=N$ (the same central rank as the TT-SVD reference), started from a converged near-exact DMRG state and checked against the FCI state. For spin chains the DMRG reference uses the equivalent spinless-fermion Hamiltonian, for which spatial and qubit bond dimensions coincide.
+
+\subsection{Fits}
+Equation~\eqref{eq:logistic} is fitted by bounded least squares to $r(l)$ for $l=0,\dots,6N$ ($8N$ for spin chains). A fit is \emph{valid} if $R^2\ge0.95$, $\max_l r(l)\ge0.95$ and $r_0<0.5$ (so that $\Lstar>0$). The plateau threshold was 0.999 in the first draft of the plan; it was relaxed after the spin-chain reproduction and before any molecular production run, and both verdicts are reported (Appendix~\ref{app:dev}).
+
+\subsection{PITE evaluation and costs}
+PITE is applied to the encoder state after projection onto the target $(N_\alpha,N_\beta)$ sector; since the Hamiltonian conserves both numbers, this equals post-selecting at the end, and the success probability $P$ includes the sector weight. The filter is evaluated exactly (dense eigendecomposition up to sector dimension 6000, Chebyshev expansion above; skipped and recorded when a step would need more than 20\,000 terms, i.e.\ for H$_{10}$ at 3.0~\AA) after every encoder layer, for 20 qubits after every layer up to 16 and then every fourth. The cost to chemical accuracy (1.6~mHa) is the CNOT count of the encoder (each layer transpiled with Qiskit~\cite{javadi2024qiskit} on a line) plus $\sum_k\lceil x_k/\delta t\rceil$ controlled second-order Trotter slices of length $\delta t$ for the PITE steps ($x_k=s\Delta\tau_k$), divided by $P$. Slices are costed with a Pauli-gadget model (each JW Pauli string of weight $w$ costs $2w$ CNOTs per sweep; an upper bound) or a double-factorized model~\cite{motta2021lowrank} (Givens networks around controlled diagonal Coulomb layers, leaves kept above $10^{-6}$~Ha), both with all-to-all connectivity, for $\delta t\in\{0.1,0.25,0.5,1\}$~Ha$^{-1}$. These models only compare depths and starting states at a fixed Hamiltonian.
+
+\subsection{Hypotheses and statistics}
+The plan, committed to the project repository on 9 December 2026 before the molecular production runs, fixed four hypotheses with decision rules (Table~\ref{tab:outcomes}): H1, the logistic law holds ($\ge80\%$ valid fits); H2, a correlation indicator ($S_{\rm mid}$, $\sum_is_i$, $\max_is_i$, $1-|\langle{\rm HF}|\psi_0\rangle|^2$ or $I_{\rm dist}$) explains $\Lstar$ beyond $N$; H3, round$(\Lstar)$ is within one layer of the cost-optimal depth $l_{\rm opt}$ in $\ge70\%$ of cases; H4, Fiedler or GA orders lower $\Lstar$ (one-sided Wilcoxon signed-rank test, $p<0.01$). Analyses use the primary counting rule, $\chi=N$ TT-SVD references and interleaved orders. Tasks of one geometry share the exact state, so confidence intervals resample geometries (2000 bootstrap draws). Holm-adjusted $p$-values~\cite{holm1979} are reported for H4. Every later change is listed with its date in Appendix~\ref{app:dev}; analyses decided after the results are labelled post hoc.
+
+\subsection{Hardware}
+H$_4$/STO-3G at 1.5~\AA\ (8 qubits) was run on IBM Heron processors (ibm\_marrakesh, ibm\_fez) with frozen circuits: Hartree--Fock (HF) and the encoder with $l=1,\dots,6$ layers. The energy of the raw (not post-selected) state was estimated with EstimatorV2 and twirled readout-error extinction (TREX)~\cite{vandenberg2022trex} (1000 shots per basis, 68 qubit-wise commuting bases), and the target-sector weight from 4000 Z-basis shots. Because $\Lstar$ is degenerate at 8 qubits, this is a depth scan. The prediction from a noisy simulation (lowest encoder energy at $l=1$--2) and, before the second run, the decision rule for the repeat were committed in advance.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{figures/fig1_heisenberg.pdf}
+\caption{Staggered-field Heisenberg chain, $\chi=N$ TT-SVD references. (a)~$r(l)$ and logistic fits (lines) for $h_z=0.5$. (b)~$\Lstar$ versus $N$ for four fields (primary count). (c)~$\Lstar$ for $h_z=0.5$ under the counting conventions that give valid fits for at least two sizes.}
+\label{fig:heis}
+\end{figure*}
+
+\section{Results}\label{sec:results}
+\subsection{Spin chain: reproduced, with a threshold caveat}
+For $N=10$--16 and all four fields the logistic law fits well ($R^2\ge0.95$), and $\Lstar$ grows linearly with $N$ [slopes 0.48--0.78 layers per site, linear $R^2=0.97$--1.00; Fig.~\ref{fig:heis}(b)], which reproduces the reported $O(N)$ behavior qualitatively ($\Lstar(N{=}16)=3.7$, 3.8, 6.1 and 6.9 for $h_z=0$, 0.01, 0.5 and 1). The absolute values depend on the counting threshold [Fig.~\ref{fig:heis}(c)]: of seven conventions, three give valid fits for every case, and among these $\Lstar$ for $N=14$, $h_z=0.5$ ranges from 2.1 to 4.7 (to 6.7 if conventions with partly valid fits are included); coarse thresholds never reach $\chi_{\max}$ (valid in 6\% of cases). With the stricter plateau rule of the first plan version ($\max_l r\ge0.999$) the $h_z=1$ series fails, because its plateau stays just below 0.999 for $N=14$ and 16. A post-hoc check with variational DMRG references gave valid fits in 12 of 16 cases and $\Lstar$ larger by a median 0.5 layers (23\%), and perturbing the target by norm $10^{-8}$ before truncation moved $\Lstar$ by at most 0.7 layers (median 0.3). 
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{figures/fig2_validity.pdf}
+\caption{Validity of the logistic law for molecules (primary count, $\chi=N$ TT-SVD references, $\ge10$ qubits). (a)~Examples where it holds (H$_8$, N$_2$) and fails (LiH: the rank rises and falls to a plateau far below $\chi_{\max}$). (b)~Fraction of valid fits per system; filled markers: pre-specified analysis set; open markers and $^\dagger$: additional systems. Dotted line: the 80\% threshold of H1. (c)~Validity against the central-cut entanglement entropy of the exact state (exploratory).}
+\label{fig:validity}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{Pre-specified hypotheses (primary count, $\chi=N$ TT-SVD references, interleaved orders, $\ge10$ qubits; 153 tasks from 53 geometries). HL: Hodges--Lehmann estimate.}
+\label{tab:outcomes}
+\input{tables/outcomes.tex}
+\end{table*}
+
+\subsection{Molecules: the law is system dependent (H1)}
+Of 153 pre-specified tasks, 121 (79.1\%; 95\% CI 70--88\%) gave valid fits, just below the 80\% threshold, so H1 is not supported (Table~\ref{tab:outcomes}). The aggregate hides a sharp split [Fig.~\ref{fig:validity}(b)]: hydrogen chains gave valid fits in 101 of 102 cases in both orbital bases, LiH in 4 of 15, N$_2$ CAS(6,6) in 5 of 18 and N$_2$ CAS(10,8) in 11 of 18. The additional systems follow the same pattern: H$_4$/6-31G 18 of 18, H$_{12}$ 6 of 6, H$_6$/6-31G 3 of 4, H$_2$O 2 of 18. Where the law fails, $r(l)$ rises for a few layers and then falls back to a plateau well below $\chi_{\max}$ while the encoder converges to the reference [Fig.~\ref{fig:validity}(a)]. Across the main set, valid fits occur for more entangled exact states (median central-cut entropy $S_{\rm mid}$ 1.05 versus 0.39 nats; area under the curve 0.75, $p=10^{-5}$; exploratory), but this does not carry over to H$_2$O, where fits fail even at stretched geometries with $S_{\rm mid}>1$. The verdict also depends on the reference and the layout: valid fractions are 82\% with $\chi=2N$, 27\% when the exact state itself is encoded, and 49\% versus 81\% for the blocked and interleaved layouts in canonical order. Under the six other counting conventions the valid fraction ranges from 0.27 to 0.89 (Table~\ref{tab:conv}).
+
+\subsection{What sets $\Lstar$ (H2)}
+Where the law holds, $\Lstar$ is set mainly by the number of qubits [Fig.~\ref{fig:lstar}]: for canonical hydrogen chains it grows by 0.45 layers per qubit (95\% CI 0.41--0.50; medians 1.6, 3.3 and 5.1 for 12, 16 and 20 qubits), comparable to the spin chain. The number of qubits alone explains 73\% of the variance (adjusted $R^2$, canonical order); adding any one correlation indicator raises it by at most 0.05, so H2 is not supported. In particular $\Lstar$ barely changes along a dissociation curve although the correlation energy and $S_{\rm mid}$ change several-fold.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig3_lstar_vs_n.pdf}
+\caption{$\Lstar$ of valid fits versus the number of qubits for all systems (small horizontal offsets for visibility); dashed: Heisenberg chain, $h_z=0.5$.}
+\label{fig:lstar}
+\end{figure}
+
+\subsection{The reference construction matters (post hoc)}
+For canonical orbitals at long bonds the $\chi=N$ TT-SVD reference is far from the ground state (median reference fidelity 0.77 for H$_{10}$, minimum 0.25), and its energy can be far above that of a DMRG state of comparable size (H$_{10}$ at 3.0~\AA: 1.09~Ha versus 0.005~Ha for $M=10$), while L\"owdin references are nearly exact. Since Ref.~\cite{watanabe2026mps} uses DMRG references, we repeated the canonical and Fiedler tasks with block2 references (Fig.~\ref{fig:ref}). On the same \dmrgPairs\ targets the fraction of valid fits fell from \dmrgTT\% (TT-SVD) to \dmrgDM\% (DMRG), with the largest drops for canonical hydrogen chains and N$_2$; for L\"owdin chains, whose TT-SVD references are already nearly exact, nothing changed. Where both fits are valid ($n=\dmrgBoth$) the two $\Lstar$ values are correlated (Spearman $\rho=\dmrgRho$), with DMRG references a median \dmrgShift\ layers higher. For H$_4$/6-31G the TT-SVD fits were valid in 6 of 6 canonical cases and the DMRG fits in 0 of 6, although the DMRG references had fidelities 0.89--0.996. With energy-optimized references, the encoder tends to converge without driving $\chicut$ to $\chi_{\max}$, the behavior seen for LiH. The logistic saturation is therefore a property of the pair (target, reference construction) rather than of the molecule.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{figures/fig4_reference.pdf}
+\caption{Post-hoc reference check: identical targets encoded from TT-SVD ($\chi=N$) and DMRG ($M=N/2$ and $M=N$) references. (a)~Fraction of valid fits per system (no bar: no valid fit). (b)~$\Lstar$ where both fits are valid.}
+\label{fig:ref}
+\end{figure*}
+
+\subsection{$\Lstar$ as a hand-off depth (H3)}
+Round$(\Lstar)$ was within one layer of the depth with the lowest expected cost to chemical accuracy in 7.8\% of 116 cases (H3 not supported), and stopping at $\Lstar$ cost a median 1.72 times the minimum [Fig.~\ref{fig:cost}(a)]. The result does not depend on the gate model or slice length: across the Pauli-gadget and double-factorized models and four slice lengths, the fraction within one layer is 6--8\% and the median cost ratio 1.71--1.75 (Table~\ref{tab:cost}), although the double-factorized slice is about five times cheaper (median $2.0\times10^4$ versus $9.5\times10^4$ CNOTs). The cheapest depth is usually much deeper than $\Lstar$ [Fig.~\ref{fig:cost}(b)]; it was the deepest evaluated ($6N$) in 47\% of cases, and when 12-qubit tasks were extended to $12N$ layers it was again at the end of the range in 58\%. Under these noiseless models an encoder layer costs $3(N-1)$ or fewer CNOTs whereas one controlled Trotter slice costs a median $2\times10^4$ (double-factorized) to $9.5\times10^4$ (Pauli) CNOTs, so deeper encoding keeps paying as long as it raises the ground-state weight. Encoding is nevertheless useful: starting PITE from the encoder at $\Lstar$ instead of HF lowered the expected cost by a median factor 1.44 (initial ground-state weight 0.74 versus 0.45), and at the cheapest depth by 2.4. In 16\% of these cases the gap is below chemical accuracy (e.g.\ 1.45~mHa for H$_{10}$ at 2.5~\AA), so reaching chemical accuracy in energy does not imply preparing the ground state; the fidelity criterion is reported alongside in the repository.
+
+\begin{figure*}[t]
+\includegraphics[width=\textwidth]{figures/fig5_cost_leakage.pdf}
+\caption{(a)~Expected cost to chemical accuracy when stopping the encoder at $\Lstar$, relative to the cheapest evaluated depth, for two gate models ($\delta t=0.5$~Ha$^{-1}$). (b)~Cheapest depth versus round$(\Lstar)$ (Pauli model); dotted: equality. (c)~Median weight outside the target $(N_\alpha,N_\beta)$ sector of the encoder state (canonical order).}
+\label{fig:cost}
+\end{figure*}
+
+\subsection{Orbital ordering (H4)}
+Fiedler orders lowered $\Lstar$ relative to canonical order ($p=0.0009$, Holm-adjusted 0.0017, 37 pairs), but by a median of 0.08 layers (2\%; Hodges--Lehmann $-0.19$, 95\% CI $-0.37$ to $-0.01$). GA orders gave $p=0.024$ (not significant at 0.01). The ordering has a statistically detectable but practically negligible effect on $\Lstar$, in contrast with its strong effect on the energy of truncated references (e.g.\ 1.09 versus 0.26~Ha for canonical and Fiedler H$_{10}$ at 3.0~\AA).
+
+\subsection{Leakage and round-off sensitivity}
+The MPD encoder does not conserve particle number: the weight outside the target sector rises within the first layers to a median maximum of 3.5--6.8\% for hydrogen chains (up to 26\% for H$_{12}$ in L\"owdin orbitals) and stays below 1.5\% for LiH and N$_2$ [Fig.~\ref{fig:cost}(c)]. Post-selection on the particle numbers is therefore needed and enters the success probability. The construction is also sensitive to round-off: when the second and third singular values of a bond are nearly degenerate, the bond-2 truncation is not unique; in the spin-chain runs the smallest relative gap over the first $\Lstar$ layers had a median of 0.016 and was below $10^{-3}$ in a quarter of the runs. For the 31 valid molecular fits with 8--16 qubits that were tested, perturbing the target by norm $10^{-8}$ moved $\Lstar$ by a median 0.49 layers and by more than one layer in 16\% of cases (maximum 1.9); in preliminary builds of H$_4$ (1.5~\AA) that differed only at round-off level, $F(4)$ ranged from 0.948 to 0.966.
+
+\begin{figure*}[t]
+\includegraphics[width=0.85\textwidth]{figures/fig6_hardware.pdf}
+\caption{H$_4$ (8 qubits) on IBM hardware. Left: energy error of the raw encoder state (error bars: estimator standard deviation; dotted: HF on each device). Right: target-sector weight. Dashed: noisy-simulation prediction made before the runs; black: noiseless values.}
+\label{fig:hw}
+\end{figure*}
+
+\begin{table*}[t]
+\caption{Hardware results for H$_4$/STO-3G at 1.5~\AA: two-qubit gates after transpilation, energy error in mHa (estimator standard deviation in parentheses) and target-sector weight.}
+\label{tab:hw}
+\input{tables/hardware.tex}
+\end{table*}
+
+\subsection{Hardware}
+On both processors HF had a lower energy (163 and 164~mHa above FCI) than every encoder depth (Table~\ref{tab:hw}, Fig.~\ref{fig:hw}), although the noiseless encoder errors fall from 124 to 15~mHa with depth. The lowest encoder energy was at $l=1$ (ibm\_marrakesh, 269~mHa) and $l=2$ (ibm\_fez, 193~mHa), as predicted. The sector weight did not follow the prediction: on ibm\_marrakesh it was flat at about 0.46 for all depths, which per-qubit diagnostics trace to one physical qubit present in both qubit chains chosen by the transpiler (mean excess occupation $+0.35$; errors mostly add particles); on ibm\_fez it fell from 0.74 to 0.55 with depth, without a single faulty qubit, and errors mostly remove particles. The decision rule fixed before the repeat (device fault if the weight is $\ge0.8$ at $l=1$ and falls with depth; encoder failure if it is about 0.5 and flat) was met in neither branch. With readout mitigation only, the encoder did not improve on HF at any depth tested.
+
+\section{Discussion}\label{sec:discussion}
+The logistic law describes the Schmidt-rank growth well when the reference cannot be disentangled by a few bond-2 layers, as for spin chains with $\chi=N$ and for hydrogen chains with TT-SVD references; then $\chicut$ saturates at $\chi_{\max}$ and $\Lstar$ grows roughly linearly with $N$. When the reference is easier for the encoder---weakly entangled (LiH), or an energy-optimized DMRG state---the encoder converges, the rank falls back, and the law fails. This is our interpretation of the observed patterns, not a derivation; it is consistent with the dependence on the reference construction, the layout and the counting threshold, and with $\Lstar$ being nearly independent of correlation strength at fixed size.
+
+For practice, three points follow. First, $\Lstar$ is not a reliable hand-off depth for molecules: it depends on an arbitrary threshold and on how the reference was built, it moves under round-off, and it is far from the cost-optimal depth under two gate models. A direct criterion, such as the encoder fidelity or energy, or a depth scan under the actual cost model, is preferable. Second, the encoder leaks particle number, so post-selection, symmetry-adapted encoders or symmetry verification are needed before PITE. Third, encoding still pays off over HF in the noiseless cost model (factor 1.4--2.4), but not on current hardware for the smallest case tested.
+
+\emph{Limitations.} Systems are small (8--24 qubits) and mostly in minimal basis; one encoder family (Ran's MPD) is tested; PITE uses the exact ground-state energy as its shift and is evaluated exactly, and Trotter error enters only through the cost models, which ignore connectivity; the main references are truncations of exact states, and the DMRG references were added after the main results; for H$_{10}$ at 3.0~\AA\ PITE was not evaluated; the hardware experiment is an 8-qubit depth scan with readout mitigation only. The counting threshold of Ref.~\cite{watanabe2026mps} is not stated, so our spin-chain reproduction is qualitative.
+
+\section{Conclusions}\label{sec:conclusions}
+For molecular ground states encoded with layered MPD circuits, the logistic Schmidt-rank law is system dependent: it holds for hydrogen chains with truncated references, often fails for LiH, N$_2$ and H$_2$O, and holds much less often with DMRG references. Where it holds, $\Lstar$ is set by the number of qubits, barely by correlation strength or orbital ordering, depends on the counting threshold, and is not a cost-optimal point at which to hand over to PITE. We suggest that depth rules for MPS encoders report their counting convention, be tested with the reference construction actually used, and account for symmetry leakage.
+
+\section*{Data and code availability}
+Code, configurations, the dated research plan and list of changes, run outputs, hardware data and the scripts that produce every figure and table are available at \url{https://github.com/Sumitchongder/lstar} (version 1.0.0; see \texttt{REPRODUCE.md}). Exact package versions of the production runs are listed in \texttt{environment/}.
+
+\section*{Competing interests}
+The author declares no competing interests.
+
+\section*{Funding}
+No specific funding.
+
+\begin{acknowledgments}
+The author acknowledges the use of IBM Quantum services and of the high-performance computing facility of IIT Jodhpur. The views expressed are those of the author and do not reflect the official policy or position of IBM or the IBM Quantum team.
+Generative AI (Anthropic's Claude) was used to write and debug code, to design analyses and to draft and edit the manuscript. The author reviewed and verified all code, results and references and takes full responsibility for the content.
+\end{acknowledgments}
+
+\appendix
+
+\section{Plan and changes}\label{app:dev}
+The plan (hypotheses H1--H4, decision rules, systems, counting rule) was committed on 9 December 2026 after the spin-chain reproduction and software tests on 8- and 12-qubit molecules only. Table~\ref{tab:dev} lists the changes made afterwards; the full dated list is in \texttt{docs/deviations.md}.
+
+\begin{table*}[t]
+\caption{Changes after the plan was fixed. ``Before'': decided before the affected results existed.}
+\label{tab:dev}
+\begin{tabular}{p{0.20\textwidth}p{0.50\textwidth}p{0.08\textwidth}p{0.14\textwidth}}
+\toprule
+Item & Change and reason & Before? & Where reported\\
+\midrule
+Reference MPS & TT-SVD truncation of the exact state ($\chi=N$, $2N$, exact) instead of DMRG states (exact, deterministic, no optimizer noise; DMRG kept as an energy check) & yes & all\\
+Primary counting rule & Discarded weight $\le10^{-10}$, chosen on the spin-chain data (the threshold of Ref.~\cite{watanabe2026mps} is not stated) & yes & all; six alternatives in Table~\ref{tab:conv}\\
+Fit validity & Plateau threshold 0.95 instead of 0.999 (gapped $N=16$ spin chains have plateaus just below 0.999 with $R^2\ge0.98$) & spin chain: no; molecules: yes & both verdicts in the repository\\
+Start state, leakage & HF instead of a N\'eel-type determinant for molecules; post-selection on $(N_\alpha,N_\beta)$ instead of a penalty term; L\"owdin orbitals added for H chains & yes & Sec.~\ref{sec:methods}\\
+PITE & $\Delta\tau_{\min}=0.1\Delta\tau_{\max}$ (not stated in Ref.~\cite{watanabe2026mps}); Pauli-gadget cost model; 20-qubit PITE skipped above 20\,000 Chebyshev terms per step & yes & Sec.~\ref{sec:methods}\\
+Hardware & Depth scan $l=1$--6 instead of $\Lstar\pm1$ ($\Lstar$ degenerate at 8 qubits); 1000 shots per basis to fit the QPU budget; repeat on a second device after a qubit fault, with a rule fixed before the repeat & yes & Sec.~\ref{sec:results}\\
+Reference construction & DMRG references ($M=N/2$, $N$) for 158 tasks; 13 runs whose DMRG warm-up converged to an excited state were recomputed with a checked warm-up & no & Fig.~\ref{fig:ref}\\
+Additional systems & H$_4$/6-31G, H$_2$O, H$_6$/6-31G; 12-qubit tasks extended to $12N$ layers & no & Fig.~\ref{fig:validity}, Sec.~\ref{sec:results}\\
+Statistics & System-level bootstrap intervals, Holm adjustment, Hodges--Lehmann estimates, validity versus $S_{\rm mid}$, second gate model and slice lengths & no & Tables~\ref{tab:outcomes}, \ref{tab:cost}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Counting conventions}\label{app:conv}
+\begin{table}[h]
+\caption{Sensitivity of the pre-specified tests to the Schmidt-rank counting convention ($w$: discarded weight; $s_i/s_0$: relative singular value).}
+\label{tab:conv}
+\resizebox{\columnwidth}{!}{\input{tables/conventions.tex}}
+\end{table}
+
+\section{Cost models}\label{app:cost}
+\begin{table}[h]
+\caption{H3 under two gate models and four Trotter slice lengths (116 valid tasks). $C_{\rm HF}/C(\Lstar)$: expected cost from HF relative to the encoder at $\Lstar$.}
+\label{tab:cost}
+\resizebox{\columnwidth}{!}{\input{tables/cost_models.tex}}
+\end{table}
+
+\bibliography{refs}
+
+\end{document}

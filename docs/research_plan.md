@@ -68,15 +68,18 @@ conventions tried, it gave valid fits for all (N ≥ 10, h_z) cases with a plate
 does too and is reported as a sensitivity analysis.
 
 Criterion (per h_z): all fits valid for N ≥ 10, L* increasing with N, linear fit of L* vs N with R² ≥ 0.9.
-Result (weight 1e-10): pass for all four h_z. Slopes 0.60–0.81 layers per site; L*(N = 16) = 4.9, 4.2, 6.3,
-6.8 for h_z = 0, 0.01, 0.5, 1. With the first plateau rule (max r ≥ 0.999) the gapped N = 16 cases fail
-(plateaus 0.984 and 0.996); see `docs/deviations.md`. L* differs by up to a factor of about 2 between
-thresholds (e.g. N = 14, h_z = 0.5: 4.5 to 6.3). The reproduction is therefore **qualitative**: logistic shape
+Result (weight 1e-10, official HPC run; the local kill test of 9 Dec gave slightly different values because
+the MPD construction is sensitive to round-off, see §5): pass for all four h_z. Slopes 0.48–0.78 layers per
+site (linear R² 0.97–0.996); L*(N = 16) = 3.67, 3.77, 6.15, 6.91 for h_z = 0, 0.01, 0.5, 1. With the first
+plateau rule (max r ≥ 0.999) only h_z = 1 fails (N = 14 and 16); see `docs/deviations.md`. L* differs by up
+to a factor of about 2 between thresholds (N = 14, h_z = 0.5: 2.13 to 4.71 across the three conventions that
+are valid for every case, 2.13 to 6.65 across all conventions with a valid fit). The reproduction is therefore **qualitative**: logistic shape
 and linear-in-N growth are reproduced, absolute L* values depend on the threshold, so every result is reported
 under all seven conventions.
 
-PITE in the spin model behaves as reported: from the MPD state at l ≥ 2 (h_z = 0.5, N = 16) chemical-accuracy
-convergence needs 2–3 steps with P ≈ 0.99, versus 8 steps and P ≈ 0.46 from the Néel state.
+PITE in the spin model (local kill test, 9 Dec): from the MPD state at l ≥ 2 (h_z = 0.5, N = 16) chemical-accuracy
+convergence needed 2–3 steps with P ≈ 0.99, versus 8 steps and P ≈ 0.46 from the Néel state. (Not part of the
+HPC bundle and not quoted in the paper.)
 
 ## 4. Hypotheses and decision rules (molecules)
 

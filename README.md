@@ -41,7 +41,7 @@ reference and round-off checks (§10) in progress. Paper in preparation.
 N = 8–16, h_z ∈ {0, 0.01, 0.5, 1}, χ = N, 8N layers (`configs/heisenberg.yaml`).
 
 * The logistic shape and L* growing linearly with N are reproduced (all fits R² ≥ 0.95 for N ≥ 10;
-  slopes 0.60–0.81 layers per site with the primary convention).
+  slopes 0.48–0.78 layers per site, linear R² 0.97–0.996, with the primary convention; HPC run).
 * Absolute L* values depend on the unstated threshold used to count the Schmidt rank (factor up to ≈ 2
   between reasonable choices). We therefore call the reproduction qualitative and report every result under
   seven conventions (`docs/conventions.md`).
