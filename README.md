@@ -1,4 +1,4 @@
-# lstar — testing the logistic Schmidt-rank rule (L*) of MPD encodings for molecules
+# lstar: testing the logistic Schmidt-rank rule (L*) of MPD encodings for molecules
 
 [![CI](https://github.com/Sumitchongder/lstar/actions/workflows/ci.yml/badge.svg)](https://github.com/Sumitchongder/lstar/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
@@ -62,13 +62,13 @@ Full study on a Slurm cluster: `bash hpc/submit_all.sh` (see `docs/commands.md`)
 
 ## Documents
 
-* `REPRODUCE.md` — which command produces every table and figure of the paper
+* `REPRODUCE.md`: which command produces every table and figure of the paper
 
-* `docs/research_plan.md` — question, prior work, design, hypotheses H1–H4 with decision rules (fixed before the molecular runs)
-* `docs/conventions.md` — qubit order, JW signs, encoder, rank counting, fits, PITE
-* `docs/deviations.md` — every change to the original plan, dated, with the reason
-* `docs/references.md` — references checked online, and those not yet verified
-* `docs/commands.md` — GitHub, HPC, IBM account, QPU and local commands
+* `docs/research_plan.md`: question, prior work, design, hypotheses H1–H4 with decision rules (fixed before the molecular runs)
+* `docs/conventions.md`: qubit order, JW signs, encoder, rank counting, fits, PITE
+* `docs/deviations.md`: every change to the original plan, dated, with the reason
+* `docs/references.md`: references checked online, and those not yet verified
+* `docs/commands.md`: GitHub, HPC, IBM account, QPU and local commands
 
 ## Reproducibility
 

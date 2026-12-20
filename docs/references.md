@@ -21,7 +21,7 @@ Use only entries marked *verified*. Do not cite anything from the "unverified" l
 16. Q. Sun et al., "Recent developments in the PySCF program package", J. Chem. Phys. 153, 024109 (2020).
 17. S. Ejima, K. Seki, B. Fauseweh, S. Yunoki, "Probabilistic imaginary-time evolution in state-vector-based and shot-based simulations and on quantum devices", Phys. Rev. Research 7, 043182 (2025); arXiv:2504.04958 (optional: PITE on the Heisenberg chain and on devices).
 
-## Unverified — do not cite yet
+## Unverified: do not cite yet
 * "Phys. Rev. Research 6, L022041 (2024)" from the original project note: no matching article was found on 9 Dec 2026. Identify the intended paper (title/authors) before citing.
 * arXiv:2605.28040 is H. Xu, T. Shirakawa, S. Yunoki, "Filter-assisted quantum subspace diagonalization via wavefunction sparsity engineering" (verified), but it concerns SQD, not MPS encoding; cite only if the paper discusses sample-based follow-ups.
 * Qiskit: cite the version used and the Qiskit paper only after checking the current recommended citation on qiskit.org.

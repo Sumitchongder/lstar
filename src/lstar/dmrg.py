@@ -190,7 +190,8 @@ def spin_dmrg_reference(n: int, hz: float, bond_dim: int, threads: int = 1) -> t
     h1, eri, ecore = heisenberg_as_fermions(n, hz)
     na = cistring.num_strings(n, n // 2)
     dummy = types.SimpleNamespace(h1=h1, eri=eri, ecore=ecore, norb=n, nelec=(n // 2, 0), ci0=np.ones((na, 1)))
-    e, ci = dmrg_state(dummy, np.arange(n), bond_dim, threads=threads, min_warm_fidelity=None, n_random_starts=0)  # unchanged since v0.2 (Heisenberg post-hoc)
+    # single warm route, unchanged since v0.2 (Heisenberg post-hoc results)
+    e, ci = dmrg_state(dummy, np.arange(n), bond_dim, threads=threads, min_warm_fidelity=None, n_random_starts=0)
     strs = np.asarray(cistring.make_strings(range(n), n // 2), dtype=np.int64)
     bits = (strs[:, None] >> np.arange(n)[None, :]) & 1
     idx = bits @ (1 << (n - 1 - np.arange(n))).astype(np.int64)

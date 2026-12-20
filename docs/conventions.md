@@ -20,9 +20,9 @@
 
 ## Schmidt-rank counting
 χ_cut(l) is counted on the central bond (cut after site ⌊n/2⌋). χ_max = 2^⌊n/2⌋.
-* `weight:eps` — smallest k such that the discarded weight Σ_{i>k} s_i² ≤ eps (s normalised). **Primary:
+* `weight:eps`: smallest k such that the discarded weight Σ_{i>k} s_i² ≤ eps (s normalised). **Primary:
   weight 1e-10.**
-* `rel:tol` — number of s_i > tol·s_0.
+* `rel:tol`: number of s_i > tol·s_0.
 
 Why it matters: the MPD layer applied to a bond-χ state creates new singular values that are tiny but nonzero.
 In the Heisenberg reproduction (N = 16, h_z = 0.5) the curve r(l) reaches 0.95 after about 8 layers with weight

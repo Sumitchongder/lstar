@@ -160,7 +160,7 @@ Comput., Phys. Rev. A or Phys. Rev. Research.
 | H2 | ΔR²_adj ≥ 0.10 beyond N | N alone 0.73; best indicator +0.05 | not supported |
 | H3 | ≥ 70 % within one layer of l_opt | 7.8 %; median cost at L* = 1.72 × minimum; l_opt at the deepest evaluated layer in 44 % of tasks | not supported |
 | H4 | Wilcoxon p < 0.01 | Fiedler p = 0.0009 (median −0.08 layers); GA p = 0.024 | Fiedler: significant but negligible effect; GA: not supported |
-| H12 (24 qubits) | descriptive | 6/6 valid fits | — |
+| H12 (24 qubits) | descriptive | 6/6 valid fits | n/a |
 
 Robustness (valid fits, n ≤ 16): median L* spread under 1e-8 perturbations 0.50 layers; 16 % of tasks spread
 > 1 layer (max 1.9). Starting PITE from the encoder at round(L*) instead of HF lowers the modelled expected cost by
