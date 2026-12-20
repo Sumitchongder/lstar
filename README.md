@@ -9,13 +9,32 @@ an MPS from DMRG, a layered optimisation-free matrix-product-disentangler (MPD) 
 evolution (PITE). For a spin chain they find that the central-bond Schmidt rank grows logistically with the
 number of encoder layers and use the logistic midpoint L* to decide when to stop encoding and start PITE.
 
-This repository tests that rule on molecular Hamiltonians (H4–H12 chains, LiH, N2 active spaces; 8–24 qubits)
+This repository tests that rule on molecular Hamiltonians (H4 to H12 chains, LiH, N2 active spaces; 8 to 24 qubits)
 across bond lengths, orbital bases and orbital orderings, and measures two things that matter only for
 fermions: the particle-number/S_z leakage of the encoder, and the modelled cost of PITE from the encoded state.
 
-**Status (14 Dec 2026):** main molecular study (618 tasks) and 24-qubit runs finished; pre-specified outcomes
-recorded in `docs/research_plan.md` §9 (H1–H3 not supported, H4 significant but negligible). Post-hoc
-reference and round-off checks (§10) in progress. Paper in preparation.
+**Paper:** S. T. Chongder, *Layered matrix-product-state encoding of molecular ground states: testing a logistic
+Schmidt-rank rule* (manuscript in `paper/`, arXiv submission planned for January 2027).
+
+## Main findings
+
+* **Spin chain.** The logistic law and the linear growth of L* with N are reproduced qualitatively, but L*
+  depends on the threshold used to count the Schmidt rank, by up to a factor of about two.
+* **H1, validity (not supported).** 79% of molecular fits are valid (95% CI 70 to 88%), below the 80% rule:
+  nearly all hydrogen chains, 27% for LiH, 28 to 61% for N2, 2 of 18 for H2O.
+* **Reference construction (post hoc).** With variational DMRG references instead of truncations of the exact
+  state, valid fits drop from 74% to 37% on the same 158 targets; for LiH none is valid although the DMRG
+  references are nearly exact. In 17 stretched cases the lowest-energy bond-M DMRG state is nearly orthogonal
+  to the ground state.
+* **H2, what sets L* (not supported).** L* is set by the number of qubits (0.45 layers per qubit for hydrogen
+  chains), not by correlation strength.
+* **H3, hand-off depth (not supported).** round(L*) is within one layer of the cheapest depth in 8% of cases
+  under two gate models; stopping at L* costs a median 1.7 times the minimum, yet starting PITE from the
+  encoder is still 1.4 times cheaper than from Hartree-Fock.
+* **H4, orbital ordering.** Fiedler orders lower L* significantly but by only 0.08 layers (median).
+* **Leakage and round-off.** The encoder leaks up to 7% (median) out of the particle-number sector, and L*
+  moves by a median 0.5 layers under perturbations of norm 1e-8.
+* **Hardware (ibm_marrakesh, ibm_fez, 8-qubit H4).** Hartree-Fock has a lower energy than every encoder depth.
 
 ## What is implemented
 
@@ -34,7 +53,7 @@ reference and round-off checks (§10) in progress. Paper in preparation.
 | `pipeline.py`, `config.py`, `cli.py` | tasks, resumable runs, YAML studies, `lstar` command |
 | `analysis.py`, `figures.py` | tables, pre-specified hypothesis tests, sensitivity to all conventions, figures + CSV |
 | `hardware.py` | export of encoder layers, EstimatorV2/SamplerV2 runs (QPU, noisy or ideal simulation), report |
-| `dmrg.py` | optional block2 DMRG cross-check of the reference |
+| `dmrg.py` | block2 DMRG: energy cross-check, and DMRG references (lowest-energy state of five DMRG runs at bond dimension M) |
 
 ## Heisenberg reproduction (kill test)
 
@@ -45,8 +64,6 @@ N = 8–16, h_z ∈ {0, 0.01, 0.5, 1}, χ = N, 8N layers (`configs/heisenberg.ya
 * Absolute L* values depend on the unstated threshold used to count the Schmidt rank (factor up to ≈ 2
   between reasonable choices). We therefore call the reproduction qualitative and report every result under
   seven conventions (`docs/conventions.md`).
-* PITE from the MPD state converges in fewer steps and with higher success probability than from the Néel
-  state, as reported.
 
 ## Quick start
 

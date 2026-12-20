@@ -23,19 +23,50 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-PAL = {"blue": "#257de0", "orange": "#f47230", "aqua": "#00b894", "yellow": "#f2a600", "magenta": "#ee7fac",
-       "green": "#008a17", "purple": "#6a4ce2", "grey": "#888888"}
+PAL = {
+    "blue": "#257de0",
+    "orange": "#f47230",
+    "aqua": "#00b894",
+    "yellow": "#f2a600",
+    "magenta": "#ee7fac",
+    "green": "#008a17",
+    "purple": "#6a4ce2",
+    "grey": "#888888",
+}
 CONV_ORDER = ["weight:1e-06", "weight:1e-08", "weight:1e-10", "rel:1e-03", "rel:1e-04", "rel:1e-06", "rel:1e-10"]
-CONV_TEX = {"weight:1e-06": r"$w\leq10^{-6}$", "weight:1e-08": r"$w\leq10^{-8}$", "weight:1e-10": r"$w\leq10^{-10}$ (primary)",
-            "rel:1e-03": r"$s_i/s_0>10^{-3}$", "rel:1e-04": r"$s_i/s_0>10^{-4}$", "rel:1e-06": r"$s_i/s_0>10^{-6}$",
-            "rel:1e-10": r"$s_i/s_0>10^{-10}$"}
+CONV_TEX = {
+    "weight:1e-06": r"$w\leq10^{-6}$",
+    "weight:1e-08": r"$w\leq10^{-8}$",
+    "weight:1e-10": r"$w\leq10^{-10}$ (primary)",
+    "rel:1e-03": r"$s_i/s_0>10^{-3}$",
+    "rel:1e-04": r"$s_i/s_0>10^{-4}$",
+    "rel:1e-06": r"$s_i/s_0>10^{-6}$",
+    "rel:1e-10": r"$s_i/s_0>10^{-10}$",
+}
 PRIMARY = "weight:1e-10"
 
-plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "legend.fontsize": 6.3, "xtick.labelsize": 7, "ytick.labelsize": 7,
-                     "lines.linewidth": 1.3, "lines.markersize": 3.5, "axes.grid": True, "grid.color": "#e8e8e8",
-                     "grid.linewidth": 0.6, "axes.spines.top": False, "axes.spines.right": False, "legend.frameon": False,
-                     "axes.edgecolor": "#888888", "pdf.fonttype": 42, "savefig.bbox": "tight", "font.family": "serif",
-                     "mathtext.fontset": "cm"})
+plt.rcParams.update(
+    {
+        "font.size": 8,
+        "axes.labelsize": 8,
+        "legend.fontsize": 6.3,
+        "xtick.labelsize": 7,
+        "ytick.labelsize": 7,
+        "lines.linewidth": 1.3,
+        "lines.markersize": 3.5,
+        "axes.grid": True,
+        "grid.color": "#e8e8e8",
+        "grid.linewidth": 0.6,
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "legend.frameon": False,
+        "axes.edgecolor": "#888888",
+        "pdf.fonttype": 42,
+        "savefig.bbox": "tight",
+        "font.family": "serif",
+        "mathtext.fontset": "cm",
+    }
+)
 
 
 def fam_of(row) -> str:
@@ -55,11 +86,22 @@ def fam_of(row) -> str:
     return "LiH"
 
 
-STYLE = {"H$_6$": (PAL["blue"], "o"), "H$_8$": (PAL["blue"], "s"), "H$_{10}$": (PAL["blue"], "^"), "H$_{12}$": (PAL["blue"], "D"),
-         "H$_6$ (Löwdin)": (PAL["aqua"], "o"), "H$_8$ (Löwdin)": (PAL["aqua"], "s"), "H$_{10}$ (Löwdin)": (PAL["aqua"], "^"),
-         "H$_{12}$ (Löwdin)": (PAL["aqua"], "D"), "LiH": (PAL["orange"], "v"), "N$_2$ CAS(6,6)": (PAL["yellow"], "P"),
-         "N$_2$ CAS(10,8)": (PAL["magenta"], "X"), "H$_2$O": (PAL["green"], "*"), "H$_4$/6-31G": (PAL["purple"], "h"),
-         "H$_6$/6-31G": (PAL["purple"], "H")}
+STYLE = {
+    "H$_6$": (PAL["blue"], "o"),
+    "H$_8$": (PAL["blue"], "s"),
+    "H$_{10}$": (PAL["blue"], "^"),
+    "H$_{12}$": (PAL["blue"], "D"),
+    "H$_6$ (Löwdin)": (PAL["aqua"], "o"),
+    "H$_8$ (Löwdin)": (PAL["aqua"], "s"),
+    "H$_{10}$ (Löwdin)": (PAL["aqua"], "^"),
+    "H$_{12}$ (Löwdin)": (PAL["aqua"], "D"),
+    "LiH": (PAL["orange"], "v"),
+    "N$_2$ CAS(6,6)": (PAL["yellow"], "P"),
+    "N$_2$ CAS(10,8)": (PAL["magenta"], "X"),
+    "H$_2$O": (PAL["green"], "*"),
+    "H$_4$/6-31G": (PAL["purple"], "h"),
+    "H$_6$/6-31G": (PAL["purple"], "H"),
+}
 
 
 def style(f):
@@ -159,8 +201,16 @@ def fig2(res: Path, figdir: Path, mol: pd.DataFrame, num: dict) -> None:
             continue
         c, m = style(lab)
         row = mol[mol.task == task].iloc[0]
-        ax[0].plot(r.layer, r.ratio, m, color=c, ms=2.4, mfc="none", markevery=max(len(r) // 45, 1),
-                   label=f"{lab}, {row.bond:.2f} Å" + ("" if row.valid else " (no valid fit)"))
+        ax[0].plot(
+            r.layer,
+            r.ratio,
+            m,
+            color=c,
+            ms=2.4,
+            mfc="none",
+            markevery=max(len(r) // 45, 1),
+            label=f"{lab}, {row.bond:.2f} Å" + ("" if row.valid else " (no valid fit)"),
+        )
         if row.valid:
             x = np.linspace(0, r.layer.max(), 500)
             ax[0].plot(x, logistic(x, row.r0, row.gamma), "-", color=c, lw=0.9)
@@ -170,8 +220,22 @@ def fig2(res: Path, figdir: Path, mol: pd.DataFrame, num: dict) -> None:
     ax[0].legend(loc="center right", fontsize=5.4)
     ax[0].set_title("(a) law holds / fails", fontsize=7.5, loc="left")
     allb = pd.concat([b, base(load_mol(res, "extra")), base(load_mol(res, "large")), base(load_mol(res, "extra_large"))])
-    order = ["H$_6$", "H$_8$", "H$_{10}$", "H$_{12}$", "H$_6$ (Löwdin)", "H$_8$ (Löwdin)", "H$_{10}$ (Löwdin)", "H$_{12}$ (Löwdin)",
-             "H$_4$/6-31G", "H$_6$/6-31G", "N$_2$ CAS(10,8)", "N$_2$ CAS(6,6)", "LiH", "H$_2$O"]
+    order = [
+        "H$_6$",
+        "H$_8$",
+        "H$_{10}$",
+        "H$_{12}$",
+        "H$_6$ (Löwdin)",
+        "H$_8$ (Löwdin)",
+        "H$_{10}$ (Löwdin)",
+        "H$_{12}$ (Löwdin)",
+        "H$_4$/6-31G",
+        "H$_6$/6-31G",
+        "N$_2$ CAS(10,8)",
+        "N$_2$ CAS(6,6)",
+        "LiH",
+        "H$_2$O",
+    ]
     rows = []
     y = 0
     labels = []
@@ -183,9 +247,19 @@ def fig2(res: Path, figdir: Path, mol: pd.DataFrame, num: dict) -> None:
         lo, hi = wilson(k, n)
         c, m = style(f)
         main_study = f in set(b.family)
-        ax[1].errorbar([k / n], [y], xerr=[[k / n - lo], [hi - k / n]], fmt=m, color=c, ms=4 if main_study else 3.5,
-                       mfc=c if main_study else "white", capsize=1.8, lw=0.9)
-        labels.append(f"{f} ({int(s.n.iloc[0])} q){'' if main_study else '$^\\dagger$'}")
+        ax[1].errorbar(
+            [k / n],
+            [y],
+            xerr=[[k / n - lo], [hi - k / n]],
+            fmt=m,
+            color=c,
+            ms=4 if main_study else 3.5,
+            mfc=c if main_study else "white",
+            capsize=1.8,
+            lw=0.9,
+        )
+        mark = "" if main_study else r"$^\dagger$"
+        labels.append(f"{f} ({int(s.n.iloc[0])} q){mark}")
         rows.append({"family": f, "qubits": int(s.n.iloc[0]), "valid": k, "tasks": n, "lo": lo, "hi": hi, "main": main_study})
         y += 1
     ax[1].set_yticks(range(len(labels)))
@@ -271,12 +345,18 @@ def fig4(res: Path, figdir: Path, num: dict) -> None:
     ax[1].set_title("(b) where both fits are valid", fontsize=7.5, loc="left")
     fig.savefig(figdir / "fig4_reference.pdf")
     plt.close(fig)
-    num["dmrg_check"] = {"pairs_all": len(d), "pairs_highfid": len(hi), "valid_ttsvd_highfid": float(hi.ttsvd_valid.mean()),
-                         "valid_dmrg_highfid": float(hi.dmrg_valid.mean()), "valid_ttsvd_all": float(d.ttsvd_valid.mean()),
-                         "valid_dmrg_all": float(d.dmrg_valid.mean()), "both_valid": len(both),
-                         "spearman_both": float(both[["ttsvd_L_star", "dmrg_L_star"]].corr(method="spearman").iloc[0, 1]) if len(both) > 3 else None,
-                         "median_dmrg_minus_ttsvd": float((both.dmrg_L_star - both.ttsvd_L_star).median()) if len(both) else None,
-                         "by_family": {f: [float(a), float(b_)] for f, a, b_ in zip(fams, tt, dm)}}
+    num["dmrg_check"] = {
+        "pairs_all": len(d),
+        "pairs_highfid": len(hi),
+        "valid_ttsvd_highfid": float(hi.ttsvd_valid.mean()),
+        "valid_dmrg_highfid": float(hi.dmrg_valid.mean()),
+        "valid_ttsvd_all": float(d.ttsvd_valid.mean()),
+        "valid_dmrg_all": float(d.dmrg_valid.mean()),
+        "both_valid": len(both),
+        "spearman_both": float(both[["ttsvd_L_star", "dmrg_L_star"]].corr(method="spearman").iloc[0, 1]) if len(both) > 3 else None,
+        "median_dmrg_minus_ttsvd": float((both.dmrg_L_star - both.ttsvd_L_star).median()) if len(both) else None,
+        "by_family": {f: [float(a), float(b_)] for f, a, b_ in zip(fams, tt, dm)},
+    }
 
 
 def fig5(res: Path, figdir: Path, num: dict) -> None:
@@ -286,8 +366,15 @@ def fig5(res: Path, figdir: Path, num: dict) -> None:
     fig.subplots_adjust(right=0.86)
     for i, (model, lab) in enumerate([("pauli", "Pauli-gadget model"), ("df", "double-factorized model")]):
         s = cm[(cm.model == model) & (cm.dt == 0.5)].cost_Lstar_over_min.dropna()
-        ax[0].hist(np.log10(s), bins=np.linspace(0, 1.4, 22), histtype="step" if i else "stepfilled", lw=1.2,
-                   color=[PAL["blue"], PAL["orange"]][i], alpha=0.75 if not i else 1, label=lab)
+        ax[0].hist(
+            np.log10(s),
+            bins=np.linspace(0, 1.4, 22),
+            histtype="step" if i else "stepfilled",
+            lw=1.2,
+            color=[PAL["blue"], PAL["orange"]][i],
+            alpha=0.75 if not i else 1,
+            label=lab,
+        )
     ax[0].set_xlabel(r"$\log_{10}[C(L^*)/C_{\min}]$")
     ax[0].set_ylabel("tasks")
     ax[0].legend(fontsize=5.8)
@@ -301,15 +388,33 @@ def fig5(res: Path, figdir: Path, num: dict) -> None:
     ax[1].set_ylabel(r"cheapest depth $l_{\rm opt}$")
     ax[1].set_title("(b) $l_{\\rm opt}$ vs $L^*$", fontsize=7.5, loc="left")
     leak = leak.copy()
-    leak["family"] = (leak.family.str.replace("N$_2$", "N2", regex=False).str.replace("N2", "N$_2$ CAS").str.replace(" CAS(", " CAS(", regex=False))
-    fam_map = {"H6": "H$_6$", "H8": "H$_8$", "H10": "H$_{10}$", "H6 Löwdin": "H$_6$ (Löwdin)", "H8 Löwdin": "H$_8$ (Löwdin)",
-               "H10 Löwdin": "H$_{10}$ (Löwdin)", "LiH": "LiH", "N$_2$ CAS(6,6)": "N$_2$ CAS(6,6)", "N$_2$ CAS(10,8)": "N$_2$ CAS(10,8)"}
+    leak["family"] = leak.family.str.replace("N$_2$", "N2", regex=False).str.replace("N2", "N$_2$ CAS").str.replace(" CAS(", " CAS(", regex=False)
+    fam_map = {
+        "H6": "H$_6$",
+        "H8": "H$_8$",
+        "H10": "H$_{10}$",
+        "H6 Löwdin": "H$_6$ (Löwdin)",
+        "H8 Löwdin": "H$_8$ (Löwdin)",
+        "H10 Löwdin": "H$_{10}$ (Löwdin)",
+        "LiH": "LiH",
+        "N$_2$ CAS(6,6)": "N$_2$ CAS(6,6)",
+        "N$_2$ CAS(10,8)": "N$_2$ CAS(10,8)",
+    }
     for raw in leak.family.unique():
         f = fam_map.get(raw, raw)
         s = leak[leak.family == raw].sort_values("layer")
         c, m = style(f)
-        ax[2].plot(s.layer, np.maximum(s.median_leakage, 1e-7), "-" + m, color=c, ms=2, markevery=max(len(s) // 8, 1),
-                   mfc="none" if "Löwdin" in f else c, lw=0.9, label=f)
+        ax[2].plot(
+            s.layer,
+            np.maximum(s.median_leakage, 1e-7),
+            "-" + m,
+            color=c,
+            ms=2,
+            markevery=max(len(s) // 8, 1),
+            mfc="none" if "Löwdin" in f else c,
+            lw=0.9,
+            label=f,
+        )
     ax[2].set_yscale("log")
     ax[2].set_xscale("log")
     ax[2].set_xlim(1, None)
@@ -340,43 +445,63 @@ def tables(res: Path, tabdir: Path, mol: pd.DataFrame, num: dict) -> None:
     h = main["hypotheses"]
     h1 = pn["H1_fraction_valid"]
     h4 = pn["H4_effect_sizes"]
-    lines = [r"\begin{tabular}{lp{0.28\textwidth}p{0.40\textwidth}p{0.16\textwidth}}", r"\toprule", r"& Decision rule (fixed in advance) & Result & Verdict\\", r"\midrule",
-             rf"H1 & $\ge80\%$ of fits valid & {100 * h['H1']['fraction_valid']:.1f}\% ({round(h['H1']['fraction_valid'] * h['H1']['n'])}/{h['H1']['n']}; system-bootstrap 95\% CI {100 * h1[1]:.0f}--{100 * h1[2]:.0f}\%) & not supported\\",
-             rf"H2 & one indicator adds $\ge0.10$ to adjusted $R^2$ of $L^*\sim N$ & $N$ alone: {h['H2']['adj_r2_n_only']:.2f}; best gain {max(v['adj_r2_gain'] for v in h['H2']['indicators'].values()):+.2f} & not supported\\",
-             rf"H3 & round$(L^*)$ within one layer of $l_{{\rm opt}}$ in $\ge70\%$ & {100 * h['H3']['fraction_within_1']:.1f}\%; median $C(L^*)/C_{{\min}}={h['H3']['median_cost_ratio']:.2f}$ & not supported\\",
-             rf"H4 & Fiedler/GA lower $L^*$ (Wilcoxon $p<0.01$) & Fiedler $p={h4['fiedler']['wilcoxon_p_one_sided']:.4f}$ (Holm {h4['fiedler']['holm_p']:.4f}), median $\Delta L^*={h4['fiedler']['median_diff_layers']:+.2f}$ (HL {h4['fiedler']['hodges_lehmann']:+.2f}, 95\% CI {h4['fiedler']['median_diff_CI95'][0]:+.2f} to {h4['fiedler']['median_diff_CI95'][1]:+.2f}); GA $p={h4['ga']['wilcoxon_p_one_sided']:.3f}$ & Fiedler: significant, negligible; GA: not supported\\",
-             r"\bottomrule", r"\end{tabular}"]
+    lines = [
+        r"\begin{tabular}{lp{0.28\textwidth}p{0.40\textwidth}p{0.16\textwidth}}",
+        r"\toprule",
+        r"& Decision rule (fixed in advance) & Result & Verdict\\",
+        r"\midrule",
+        rf"H1 & $\ge80\%$ of fits valid & {100 * h['H1']['fraction_valid']:.1f}\% ({round(h['H1']['fraction_valid'] * h['H1']['n'])}/{h['H1']['n']}; system-bootstrap 95\% CI {100 * h1[1]:.0f}--{100 * h1[2]:.0f}\%) & not supported\\",
+        rf"H2 & one indicator adds $\ge0.10$ to adjusted $R^2$ of $L^*\sim N$ & $N$ alone: {h['H2']['adj_r2_n_only']:.2f}; best gain {max(v['adj_r2_gain'] for v in h['H2']['indicators'].values()):+.2f} & not supported\\",
+        rf"H3 & round$(L^*)$ within one layer of $l_{{\rm opt}}$ in $\ge70\%$ & {100 * h['H3']['fraction_within_1']:.1f}\%; median $C(L^*)/C_{{\min}}={h['H3']['median_cost_ratio']:.2f}$ & not supported\\",
+        rf"H4 & Fiedler or GA order lowers $L^*$ (one-sided Wilcoxon, $p<0.01$) & Fiedler: $p={h4['fiedler']['wilcoxon_p_one_sided']:.4f}$ (Holm ${h4['fiedler']['holm_p']:.4f}$), median $\Delta L^*={h4['fiedler']['median_diff_layers']:+.2f}$, HL ${h4['fiedler']['hodges_lehmann']:+.2f}$ (95\% CI ${h4['fiedler']['median_diff_CI95'][0]:+.2f}$ to ${h4['fiedler']['median_diff_CI95'][1]:+.2f}$). GA: $p={h4['ga']['wilcoxon_p_one_sided']:.3f}$ (Holm ${h4['ga']['holm_p']:.3f}$) & Fiedler: significant, negligible size; GA: not supported\\",
+        r"\bottomrule",
+        r"\end{tabular}",
+    ]
     (tabdir / "outcomes.tex").write_text("\n".join(lines) + "\n")
     # Table: sensitivity across conventions
     rows = [r"\begin{tabular}{lccc}", r"\toprule", r"Counting convention & H1 valid fraction & H3 within one layer & H4 Fiedler $p$\\", r"\midrule"]
     for c in CONV_ORDER:
         v = main["sensitivity"][c]
         p = v.get("H4", {}).get("fiedler", {}).get("p")
-        rows.append(rf"{CONV_TEX[c]} & {v['H1']['fraction_valid']:.2f} & {v.get('H3', {}).get('fraction_within_1', float('nan')):.2f} & {p:.3g}\\" if p is not None else
-                    rf"{CONV_TEX[c]} & {v['H1']['fraction_valid']:.2f} & {v.get('H3', {}).get('fraction_within_1', float('nan')):.2f} & --\\")
+        rows.append(
+            rf"{CONV_TEX[c]} & {v['H1']['fraction_valid']:.2f} & {v.get('H3', {}).get('fraction_within_1', float('nan')):.2f} & {p:.3g}\\"
+            if p is not None
+            else rf"{CONV_TEX[c]} & {v['H1']['fraction_valid']:.2f} & {v.get('H3', {}).get('fraction_within_1', float('nan')):.2f} & --\\"
+        )
     rows += [r"\bottomrule", r"\end{tabular}"]
     (tabdir / "conventions.tex").write_text("\n".join(rows) + "\n")
     # Table: cost models
     cmn = pn["exploratory_H3_cost_models"]
-    rows = [r"\begin{tabular}{lcccc}", r"\toprule", r"Model, slice length (Ha$^{-1}$) & CNOTs per slice (median) & within one layer & $C(L^*)/C_{\min}$ & $C_{\rm HF}/C(L^*)$\\", r"\midrule"]
+    rows = [
+        r"\begin{tabular}{lcccc}",
+        r"\toprule",
+        r"Model, slice length (Ha$^{-1}$) & CNOTs per slice (median) & within one layer & $C(L^*)/C_{\min}$ & $C_{\rm HF}/C(L^*)$\\",
+        r"\midrule",
+    ]
     for k, v in cmn.items():
         model, dt = k.split("|dt=")
-        rows.append(rf"{'Pauli' if model == 'pauli' else 'double-factorized'}, {dt} & {v['median_slice_cx']:.0f} & {v['fraction_within_1']:.2f} & {v['median_cost_Lstar_over_min']:.2f} & {v['median_cost_HF_over_Lstar']:.2f}\\")
+        rows.append(
+            rf"{'Pauli' if model == 'pauli' else 'double-factorized'}, {dt} & {v['median_slice_cx']:.0f} & {v['fraction_within_1']:.2f} & {v['median_cost_Lstar_over_min']:.2f} & {v['median_cost_HF_over_Lstar']:.2f}\\"
+        )
     rows += [r"\bottomrule", r"\end{tabular}"]
     (tabdir / "cost_models.tex").write_text("\n".join(rows) + "\n")
     # Table: systems
     allm = pd.concat([mol, load_mol(res, "large"), load_mol(res, "extra"), load_mol(res, "extra_large"), load_mol(res, "extended")])
     rows = [r"\begin{tabular}{llcccc}", r"\toprule", r"System & Orbitals & Qubits & Bond lengths (\AA) & Tasks & Study\\", r"\midrule"]
-    spec = [("H$_4$, H$_6$, H$_8$, H$_{10}$", "RHF; Löwdin", "8--20", "0.75--3.0 (6)", "main"),
-            ("LiH", "RHF", "12", "1.0--4.0 (5)", "main"),
-            ("N$_2$ CAS(6e,6o), CAS(10e,8o)", "RHF/CASCI", "12, 16", "0.9--2.4 (6)", "main"),
-            ("H$_{12}$", "RHF; Löwdin", "24", "1.0, 2.0", "large"),
-            ("H$_4$/6-31G, H$_2$O", "RHF", "16, 14", "0.75--3.0; 0.8--2.2 (6)", "extra"),
-            ("H$_6$/6-31G", "RHF", "24", "1.0, 2.0", "extra"),
-            ("Heisenberg chain", "--", "8--16", "$h_z\\in\\{0,0.01,0.5,1\\}$", "kill test")]
+    spec = [
+        ("H$_4$, H$_6$, H$_8$, H$_{10}$", "RHF; Löwdin", "8--20", "0.75--3.0 (6)", "main"),
+        ("LiH", "RHF", "12", "1.0--4.0 (5)", "main"),
+        ("N$_2$ CAS(6e,6o), CAS(10e,8o)", "RHF/CASCI", "12, 16", "0.9--2.4 (6)", "main"),
+        ("H$_{12}$", "RHF; Löwdin", "24", "1.0, 2.0", "large"),
+        ("H$_4$/6-31G, H$_2$O", "RHF", "16, 14", "0.75--3.0; 0.8--2.2 (6)", "extra"),
+        ("H$_6$/6-31G", "RHF", "24", "1.0, 2.0", "extra"),
+        ("Heisenberg chain", "--", "8--16", "$h_z\\in\\{0,0.01,0.5,1\\}$", "kill test"),
+    ]
     counts = allm.groupby("study").size().to_dict()
     for s, o, q, b_, st in spec:
-        rows.append(rf"{s} & {o} & {q} & {b_} & {counts.get(st, '' if st != 'kill test' else 20) if st not in ('extra',) else counts.get('extra', 0) + (counts.get('extra_large', 0) if 'H$_6$' in s else 0)} & {st}\\")
+        rows.append(
+            rf"{s} & {o} & {q} & {b_} & {counts.get(st, '' if st != 'kill test' else 20) if st not in ('extra',) else counts.get('extra', 0) + (counts.get('extra_large', 0) if 'H$_6$' in s else 0)} & {st}\\"
+        )
     rows += [r"\bottomrule", r"\end{tabular}"]
     # systems table is hand-written in main.tex
     # (tabdir / "systems.tex").write_text("\n".join(rows) + "\n")
@@ -396,12 +521,92 @@ def hardware(qpu_dirs: list[Path], tabdir: Path, num: dict) -> None:
         if not hw:
             rows.append("two-qubit gates & " + " & ".join(str(tq[n]) for n in names) + r"\\")
             rows.append("noiseless $E-E_{\\rm FCI}$ & " + " & ".join(f"{1e3 * (circ[n]['noiseless_energy'] - s['e0']):.0f}" for n in names) + r"\\")
-        rows.append(f"{dev.replace('_', chr(92) + '_')}: $E-E_{{\\rm FCI}}$ & " + " & ".join(f"{1e3 * circ[n]['error_vs_fci']:.0f}({1e3 * circ[n]['energy_std']:.0f})" for n in names) + r"\\")
-        rows.append(f"{dev.replace('_', chr(92) + '_')}: $w_{{N_\\alpha N_\\beta}}$ & " + " & ".join(f"{circ[n]['w_sector']:.2f}" for n in names) + r"\\")
-        hw[dev] = {n: {"err_mHa": 1e3 * circ[n]["error_vs_fci"], "std_mHa": 1e3 * circ[n]["energy_std"], "w_sector": circ[n]["w_sector"], "w_number": circ[n]["w_number"]} for n in names}
+        rows.append(
+            f"{dev.replace('_', chr(92) + '_')}: $E-E_{{\\rm FCI}}$ & "
+            + " & ".join(f"{1e3 * circ[n]['error_vs_fci']:.0f}({1e3 * circ[n]['energy_std']:.0f})" for n in names)
+            + r"\\"
+        )
+        rows.append(
+            f"{dev.replace('_', chr(92) + '_')}: $w_{{N_\\alpha N_\\beta}}$ & " + " & ".join(f"{circ[n]['w_sector']:.2f}" for n in names) + r"\\"
+        )
+        hw[dev] = {
+            n: {
+                "err_mHa": 1e3 * circ[n]["error_vs_fci"],
+                "std_mHa": 1e3 * circ[n]["energy_std"],
+                "w_sector": circ[n]["w_sector"],
+                "w_number": circ[n]["w_number"],
+            }
+            for n in names
+        }
     rows += [r"\bottomrule", r"\end{tabular}"]
     (tabdir / "hardware.tex").write_text("\n".join(rows) + "\n")
     num["hardware"] = hw
+
+
+def _sci(x: float) -> str:
+    if x >= 0.01:
+        return f"{x:.2f}"
+    m, e = f"{x:.0e}".split("e")
+    return rf"$10^{{{int(e)}}}$" if m == "1" else rf"${m}\times10^{{{int(e)}}}$"
+
+
+def _mha(x: float) -> str:
+    v = 1e3 * x
+    return f"{v:.1f}" if v < 10 else f"{v:.0f}"
+
+
+def table_dmrg_quality(res: Path, tabdir: Path, num: dict) -> None:
+    """Appendix table: quality of the DMRG references (post-hoc check) per system and bond dimension."""
+    t = pd.read_csv(res / "main/tables/molecules_weight_1e-10.csv")
+    dm = t[t.reference == "dmrg"].copy()
+    tt = t[(t.reference == "ttsvd") & (t.chi_ref == t.n) & ~t.ordering.str.endswith("-blocked")]
+    ttv = {(r.system, r.ordering): bool(r.valid) for r in tt.itertuples()}
+    dm["tt_valid"] = [ttv.get((r.system, r.ordering), np.nan) for r in dm.itertuples()]
+
+    def fam(sys_: str) -> str:
+        k = sys_.split("_")[0]
+        base = {"h6": "H$_6$", "h8": "H$_8$", "h10": "H$_{10}$", "lih": "LiH"}.get(k)
+        if k == "n2":
+            base = "N$_2$ CAS(6,6)" if "cas6e6o" in sys_ else "N$_2$ CAS(10,8)"
+        return base + (' (L\\"owdin)' if "lowdin" in sys_ else "")
+
+    dm["fam"] = dm.system.map(fam)
+    order = [
+        "H$_6$",
+        "H$_8$",
+        "H$_{10}$",
+        'H$_6$ (L\\"owdin)',
+        'H$_8$ (L\\"owdin)',
+        'H$_{10}$ (L\\"owdin)',
+        "LiH",
+        "N$_2$ CAS(6,6)",
+        "N$_2$ CAS(10,8)",
+    ]
+    rows = [
+        r"\begin{tabular}{lcccccc}",
+        r"\toprule",
+        r"System & $M$ & Tasks & Fidelity, median (min) & $E-E_0$ median (max), mHa & Valid, DMRG & Valid, TT-SVD\\",
+        r"\midrule",
+    ]
+    for f in order:
+        for m, g in dm[dm.fam == f].groupby("dmrg_m"):
+            rows.append(
+                rf"{f} & {int(m)} & {len(g)} & {g.ref_fid.median():.2f} ({_sci(g.ref_fid.min())}) & "
+                rf"{1e3 * g.ref_energy_error.median():.1f} ({_mha(g.ref_energy_error.max())}) & {int(g.valid.sum())}/{len(g)} & {int(g.tt_valid.sum())}/{len(g)}\\"
+            )
+    rows += [r"\bottomrule", r"\end{tabular}"]
+    (tabdir / "dmrg_quality.tex").write_text("\n".join(rows) + "\n")
+    low = dm[dm.ref_fid < 0.05]
+    num["dmrg_low_fid_detail"] = {
+        "n": len(low),
+        "n_valid": int(low.valid.sum()),
+        "min_bond": float(low.bond.min()),
+        "max_gap": float(low.ind_gap.max()),
+        "dE_range_mHa": [1e3 * float(low.ref_energy_error.min()), 1e3 * float(low.ref_energy_error.max())],
+        "systems": sorted(set(low.system)),
+    }
+    lih = dm[dm.fam == "LiH"]
+    num["dmrg_lih"] = {"n": len(lih), "valid": int(lih.valid.sum()), "min_fid": float(lih.ref_fid.min()), "max_dE": float(lih.ref_energy_error.max())}
 
 
 def main() -> None:
@@ -422,6 +627,7 @@ def main() -> None:
     fig4(res, figdir, num)
     fig5(res, figdir, num)
     tables(res, tabdir, mol, num)
+    table_dmrg_quality(res, tabdir, num)
     hardware([Path(p) for p in a.qpu], tabdir, num)
     (out / "numbers.json").write_text(json.dumps(num, indent=1, default=float))
     print("wrote", sorted(p.name for p in figdir.iterdir()), sorted(p.name for p in tabdir.iterdir()))

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lstar"
-version = "0.3.2"
+version = "1.0.0"
 description = "Testing the logistic Schmidt-rank rule (L*) of matrix-product-disentangler encodings for strongly correlated molecules, with PITE from the encoded state"
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -37,6 +37,10 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "W", "B", "I"]
 ignore = ["B905", "E741"]
+
+[tool.ruff.lint.per-file-ignores]
+# LaTeX table rows are written as single f-strings
+"paper/analysis/*" = ["E501"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
